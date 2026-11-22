@@ -1,11 +1,15 @@
 # Salinlahi production notes
 
-The playable brief is to let someone enter a prison cell on the last night of Rizal’s life, decide what to do with four familiar objects, then put the farewell into another person’s keeping. The player can linger over a memory or act as soon as they understand the dilemma.
+The playable browser edition uses three places and a five-minute target. Fort Santiago is the present. The printer’s proof in Berlin and the sealed letters in Hong Kong give historical weight to the final family visit. A first-time player should be able to name who Rizal is depending on and what that person stands to lose.
 
-- **Core loop.** Touch a physical object, examine two possible actions, carry out one and recover a stanza. A counterfactual costs five seconds of reflection. The historical action remains available. Each visited object becomes a dated reference.
-- **Encounter plan.** The seated view places the book on the trunk and three objects across the writing desk. First-person exploration uses the same meshes and actions. Calamba begins with a reading lesson, Berlin puts a book at risk, Dapitan asks who will teach a child, and the cell brings the question home to Trinidad. Order of discovery is free.
-- **Art direction.** A public-domain portrait serves as the title’s photographic plate. Gilt book tooling, an engraved moth, handwritten pages, joined timber, barred masonry, turned lamp parts and the open stove provide recognizable silhouettes. Oil light and moonlight meet on the floor. Each memory isolates its own work surface in fog.
-- **Historical text.** Rizal’s recollection, the Noli facsimile, museum accounts and the original poem are linked in the GDD. A passage can be read in Spanish with an original English or Tagalog gloss. The classroom, inner voice, echoes and thematic stanza pairings are authored for the game.
-- **Local assets.** The credential probe found no Tripo, Gemini or ElevenLabs key. All geometry, surface maps, post-processing and audio are made locally. The portrait and OFL fonts are bundled.
-- **Verification.** The release playtest uses real browser input, freezes only for photographs, and exercises all nine states, replay and both modes. The evidence manifest lists the expected photographs before the run.
-- **Completion.** The production build passed TypeScript, Vite, the full reading-paced Chrome playtest and the independent canvas inspector. All four echoes lasted five seconds. The verified route reached the historical record in 4 minutes 39 seconds. Captures, performance counters and remaining device coverage are in the [final evidence](final-evidence.md).
+## Interaction
+
+Hold to lift an object, examine what lay beneath it, then decide where the work goes. Berlin’s drawer lets the player hesitate over a friend’s loan. In Hong Kong, ringing the handbell brings the next patient to the door. The open ledger covers the letters until the player lifts it again. At Fort Santiago the player can discover the stove’s hollow before entering either memory. Once both decisions are made, finishing the last line, folding the sheet, concealing it and passing on the stove each require a separate act.
+
+Each memory keeps its cover, clue, decision and hesitation across visits. The farewell keeps its place in the folding and concealment sequence. The eight-page notebook opens in the completed cell. The proof and the envelope still lead back to their finished memories. A new visit resets the exhibit.
+
+## Scene and performance
+
+The afternoon sun, oil lamp and alcohol stove orient the cell. The first edition’s illustrated cover, a cold street window and a printer’s tray locate Berlin. Shutters, a harbour prospect, spectacles and an appointments ledger locate the Hong Kong clinic. The two window views are period references. For the match transition, the camera approaches a physical object and holds its angle and size as one background dissolves into the other. Footsteps, the press and harbour sound identify the rooms without voice.
+
+The bilingual screenplay and prompt live in Docs. Each spoken line has a matching caption and a printable cue ID. The game carries its own recordings for an offline classroom presentation.

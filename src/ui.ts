@@ -264,7 +264,16 @@ export class GameUI {
     if (!box) return;
     box.hidden = !text;
     box.querySelector('small')!.textContent = speaker;
-    box.querySelector('span')!.textContent = text;
+    let caption = text;
+    if (caption.length > 52 && !caption.includes('\n')) {
+      const breaks = Array.from(caption.matchAll(/ /g), (m) => m.index!).filter(
+        (i) => i <= 52 && caption.length - i - 1 <= 52
+      );
+      const middle = caption.length / 2;
+      const split = breaks.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+      if (split !== undefined) caption = caption.slice(0, split) + '\n' + caption.slice(split + 1);
+    }
+    box.querySelector('span')!.textContent = caption;
   }
 
   hint(text: string) {

@@ -1,0 +1,596 @@
+{
+  "browser": "157.0.8103.79",
+  "viewport": [
+    960,
+    600
+  ],
+  "deviceScaleFactor": 1,
+  "errors": [],
+  "warnings": [],
+  "passes": [
+    {
+      "name": "berlin-in",
+      "lockElevationDegrees": 39.99999999999996,
+      "measuredScreenWidth": 0.34250050936586784,
+      "measuredScreenHeight": 0.39999987536868986,
+      "verticesCompared": 133,
+      "maximumDriftPx": 7.141504656928372e-11,
+      "heroPixels": 57331,
+      "meanHeroRelightRgbError": 0.26221706697365593,
+      "changedRoomShare": 0.8269739583333333,
+      "departingMidpointShare": 0.38596006944444444,
+      "arrivingMidpointShare": 0.2945260416666667,
+      "earlyRoomChangeNearContact": 1,
+      "premeltMix": 0,
+      "meltStarts": 2,
+      "meltEnds": 3.6,
+      "completeAt": 4.8,
+      "earlyRelease": false,
+      "released": true
+    },
+    {
+      "name": "berlin-out",
+      "lockElevationDegrees": 39.99999999999996,
+      "measuredScreenWidth": 0.3425005093658614,
+      "measuredScreenHeight": 0.3999998753686907,
+      "verticesCompared": 133,
+      "maximumDriftPx": 5.851215837585768e-11,
+      "heroPixels": 57331,
+      "meanHeroRelightRgbError": 0.25007413092393294,
+      "changedRoomShare": 0.8194809027777777,
+      "departingMidpointShare": 0.3690486111111111,
+      "arrivingMidpointShare": 0.3100486111111111,
+      "earlyRoomChangeNearContact": 1,
+      "premeltMix": 0,
+      "meltStarts": 2,
+      "meltEnds": 3.2,
+      "completeAt": 4.4,
+      "earlyRelease": false,
+      "released": true
+    },
+    {
+      "name": "hong-kong-in",
+      "lockElevationDegrees": 39.99999999999996,
+      "measuredScreenWidth": 0.29999679963016734,
+      "measuredScreenHeight": 0.21997879215155536,
+      "verticesCompared": 676,
+      "maximumDriftPx": 9.934692480430261e-11,
+      "heroPixels": 29261,
+      "meanHeroRelightRgbError": 0.2489092421083809,
+      "changedRoomShare": 0.8580572916666667,
+      "departingMidpointShare": 0.37102256944444445,
+      "arrivingMidpointShare": 0.36513715277777775,
+      "earlyRoomChangeNearContact": 1,
+      "premeltMix": 0,
+      "meltStarts": 2,
+      "meltEnds": 3.6,
+      "completeAt": 4.8,
+      "earlyRelease": false,
+      "released": true
+    },
+    {
+      "name": "hong-kong-out",
+      "lockElevationDegrees": 39.99999999999996,
+      "measuredScreenWidth": 0.2999967996301448,
+      "measuredScreenHeight": 0.21997879215155955,
+      "verticesCompared": 676,
+      "maximumDriftPx": 1.0615540794820673e-10,
+      "heroPixels": 29261,
+      "meanHeroRelightRgbError": 0.24903455110898465,
+      "changedRoomShare": 0.8314496527777778,
+      "departingMidpointShare": 0.3444965277777778,
+      "arrivingMidpointShare": 0.3777065972222222,
+      "earlyRoomChangeNearContact": 1,
+      "premeltMix": 0,
+      "meltStarts": 2,
+      "meltEnds": 3.2,
+      "completeAt": 4.4,
+      "earlyRelease": false,
+      "released": true
+    }
+  ],
+  "afternoon": [
+    {
+      "key": "opening",
+      "phase": 0,
+      "notebook": {
+        "uv": [
+          0.5177730549343073,
+          0.1563924200226134
+        ],
+        "luma": 84.03487603305786
+      },
+      "proof": {
+        "uv": [
+          -0.07300806595216025,
+          0.3975941551841369
+        ],
+        "luma": 0
+      },
+      "envelope": {
+        "uv": [
+          1.0202618689219496,
+          0.5353753802676465
+        ],
+        "luma": 0
+      },
+      "page": {
+        "uv": [
+          0.4864271606645227,
+          0.511904407289423
+        ],
+        "luma": 214.4743305785122
+      },
+      "stove": {
+        "uv": [
+          1.234295150331239,
+          0.27708843610000466
+        ],
+        "luma": 0
+      },
+      "lamp": {
+        "uv": [
+          -0.019116121920612517,
+          0.1590643034824245
+        ],
+        "luma": 0
+      },
+      "sunPower": 165
+    },
+    {
+      "key": "both",
+      "phase": 0,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 75.21519834710742
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 235.61852892561996
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 135.5517768595041
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 215.29913223140503
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 31.532710743801665
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 143.30808264462806
+      },
+      "sunPower": 165
+    },
+    {
+      "key": "envelope",
+      "phase": 1,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 81.18671074380173
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 199.654603305785
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 159.89246280991736
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 209.88010743801652
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 43.78123140495867
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 124.3001239669421
+      },
+      "sunPower": 205
+    },
+    {
+      "key": "proof",
+      "phase": 1,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 31.708842975206625
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 238.49419008264408
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 104.36539669421465
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 157.3174297520661
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 22.9581652892562
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 144.9030330578512
+      },
+      "sunPower": 205
+    },
+    {
+      "key": "page",
+      "phase": 2,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 57.66685950413227
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 199.7290413223139
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 151.70420661157033
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 215.006785123967
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 22.9581652892562
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 124.3001239669421
+      },
+      "sunPower": 165
+    },
+    {
+      "key": "stove",
+      "phase": 3,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 31.708842975206625
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 199.654603305785
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 104.36539669421465
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 20.101553719008283
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 45.2514297520661
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 124.3001239669421
+      },
+      "sunPower": 165
+    },
+    {
+      "key": "waiting",
+      "phase": 4,
+      "notebook": {
+        "uv": [
+          0.576349950603802,
+          0.5081560916449356
+        ],
+        "luma": 54.013528925619845
+      },
+      "proof": {
+        "uv": [
+          0.3646877131536189,
+          0.5713038732607985
+        ],
+        "luma": 193.57019834710786
+      },
+      "envelope": {
+        "uv": [
+          0.7824052929176999,
+          0.5869821280578826
+        ],
+        "luma": 148.62945454545462
+      },
+      "page": {
+        "uv": [
+          0.5924285670649765,
+          0.5836723182143873
+        ],
+        "luma": 113.90712396694201
+      },
+      "stove": {
+        "uv": [
+          0.8712134109018825,
+          0.5314622949882029
+        ],
+        "luma": 19.054619834710746
+      },
+      "lamp": {
+        "uv": [
+          0.3402452961651733,
+          0.514649815697562
+        ],
+        "luma": 121.86973553719005
+      },
+      "sunPower": 105
+    },
+    {
+      "key": "hands",
+      "phase": 4,
+      "notebook": {
+        "uv": [
+          -0.9053621867153137,
+          0.7332073312690597
+        ],
+        "luma": 0
+      },
+      "proof": {
+        "uv": [
+          -3.0650026591013737,
+          0.8848147952962577
+        ],
+        "luma": 0
+      },
+      "envelope": {
+        "uv": [
+          -7.315110609402923,
+          3.5380965602887877
+        ],
+        "luma": 0
+      },
+      "page": {
+        "uv": [
+          -4.970858516556341,
+          1.4577870163578273
+        ],
+        "luma": 0
+      },
+      "stove": {
+        "uv": [
+          0.14753567331324208,
+          1.3092956170106977
+        ],
+        "luma": 0
+      },
+      "lamp": {
+        "uv": [
+          -1.52539039130047,
+          0.6610069796028466
+        ],
+        "luma": 0
+      },
+      "sunPower": 105
+    },
+    {
+      "key": "empty",
+      "phase": 5,
+      "notebook": {
+        "uv": [
+          0.48835662396967505,
+          0.45204328071199396
+        ],
+        "luma": 60.67528925619835
+      },
+      "proof": {
+        "uv": [
+          0.21118581397569441,
+          0.5122997416597923
+        ],
+        "luma": 140.27502479338844
+      },
+      "envelope": {
+        "uv": [
+          0.6626034132070425,
+          0.6270271125104108
+        ],
+        "luma": 17.414958677685956
+      },
+      "page": {
+        "uv": [
+          0.42539137641339086,
+          0.5805390402964524
+        ],
+        "luma": 37.532768595041304
+      },
+      "stove": {
+        "uv": [
+          0.8354237852720068,
+          0.5465148167172069
+        ],
+        "luma": 11.331942148760326
+      },
+      "lamp": {
+        "uv": [
+          0.24538680286414977,
+          0.4262730739071582
+        ],
+        "luma": 126.68259504132241
+      },
+      "sunPower": 0
+    }
+  ],
+  "standing": {
+    "stand": 0,
+    "ordinary": 0.026840511950454136,
+    "warp": 0,
+    "lateralFromChair": 0.07389651506033873,
+    "memoryY": 1.65,
+    "memoryNearZ": 1.151277070432103,
+    "returnPositionError": 5.551115123125783e-17,
+    "returnAngularError": 0
+  },
+  "reduced": {
+    "hold": 0,
+    "cue": {
+      "done": false,
+      "progress": 0.3125,
+      "mix": 0,
+      "room": 2
+    },
+    "mid": {
+      "done": false,
+      "progress": 0.5833333333333334,
+      "mix": 0.4999999999999999,
+      "room": 2
+    },
+    "end": {
+      "done": true,
+      "progress": 1,
+      "mix": 1,
+      "room": 2
+    }
+  },
+  "resize": {
+    "aspect": 0.7647058823529411,
+    "heroWidth": 0.2999997067739748,
+    "buffers": [
+      650,
+      850,
+      650,
+      850
+    ],
+    "mix": 0.40624999999999994
+  },
+  "motion": {
+    "events": [
+      {
+        "id": 0,
+        "entering": true,
+        "at": 0.5651000000119202
+      },
+      {
+        "id": 0,
+        "entering": false,
+        "at": 5.934000000011921
+      },
+      {
+        "id": 1,
+        "entering": true,
+        "at": 10.900400000011919
+      },
+      {
+        "id": 1,
+        "entering": false,
+        "at": 16.262300000011923
+      }
+    ],
+    "frames": 2186,
+    "medianFrameMs": 7,
+    "p95FrameMs": 21,
+    "encoding": {
+      "codec": "VP8",
+      "width": 960,
+      "height": 600,
+      "decodedFrames": 475,
+      "durationSeconds": 21.189,
+      "sizeBytes": 3380147
+    }
+  },
+  "method": "The real WebGL pipeline rendered the CSS-pixel measurements. The curled title proof is measured in the printer’s tray on return. RGB error compares the midpoint inside the physical silhouette to the arithmetic midpoint of locked source and destination light. Early change counts differing room pixels within 43% of frame height from the selected surface contact at 15% melt. The empty table is captured after departure.",
+  "regression": "node tests/match-render.mjs"
+}

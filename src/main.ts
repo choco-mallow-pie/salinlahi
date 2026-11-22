@@ -162,6 +162,7 @@ let sentryHeard = false,
   gazeSoundKey = '';
 const evidencePointer = new T.Vector2();
 let subtitleCard = -1,
+  subtitleChangedAt = 0,
   touchUntil = 0,
   touchText = '';
 let currentCue: CueId | null = null,
@@ -208,9 +209,15 @@ function savePrefs() {
     );
   } catch {}
 }
+function spokenCard() {
+  if (!currentCue || speechAge < 3 || !line(dialogue[currentCue]).includes('‖')) return 0;
+  return speechEnded || sound.voiceStatus.card === 1 ? 1 : 0;
+}
 function caption() {
-  const card = speechEnded ? Math.max(0, subtitleCard) : sound.voiceStatus.card || 0;
+  const card = spokenCard();
+  if (subtitleCard !== card) subtitleChangedAt = speechAge;
   subtitleCard = card;
+
   let text = '';
   if (currentCue && captions) {
     const parts = line(dialogue[currentCue])
@@ -238,7 +245,8 @@ function silence() {
 }
 function nextLine() {
   currentCue = queue.shift() ?? null;
-  speechAge = afterVoice = 0;
+  speechAge = afterVoice = subtitleChangedAt = 0;
+  subtitleCard = -1;
   speechEnded = false;
   if (currentCue) {
     lastCue = currentCue;
@@ -264,14 +272,14 @@ function once(...ids: CueId[]) {
 function speechTick(dt: number) {
   if (!currentCue) return;
   speechAge += dt;
-  if (!speechEnded && sound.voiceStatus.card !== subtitleCard) caption();
+  if (spokenCard() !== subtitleCard) caption();
   if (!speechEnded || speechAge < 3) return;
   if (!heard(currentCue)) {
     visit.heard.push(currentCue);
     save();
   }
   afterVoice += dt;
-  if (afterVoice >= 0.35) nextLine();
+  if (afterVoice >= 0.35 && (!captions || speechAge - subtitleChangedAt >= 3)) nextLine();
 }
 function heading() {
   if (state === 'MemoryDiorama') return line(memory().title);
@@ -380,7 +388,7 @@ function setState(s: State) {
 }
 function setupTargets() {
   const w = stage.world,
-    hold = bi('Hold to examine', 'Diinan para suriin');
+    hold = bi('Hold · release early to cancel', 'Diinan · bitawan agad para kanselahin');
   function add(key: string, object: T.Object3D, label: Line, detail: Line = hold, subtle = false) {
     targets.set(key, {
       key,
@@ -395,7 +403,7 @@ function setupTargets() {
   }
   add('pen', w.pen, bi('Set the pen down', 'Ibaba ang pluma'));
   add('restart', w.pen, cards.T23);
-  add('notebook', w.notebook, cards.T14);
+  add('notebook', w.notebook, cards.T14, bi('Hold to open the cover', 'Diinan para buksan ang pabalat'));
   add('bookLeft', w.bookLeaves[0], bi('Turn the left page', 'Buklatin ang kaliwang pahina'));
   add('bookRight', w.bookLeaves[1], bi('Turn the right page', 'Buklatin ang kanang pahina'));
   add('bookClose', w.bookLeaves[2], bi('Close the notebook', 'Isara ang kuwaderno'));

@@ -1,0 +1,92 @@
+{
+  "url": "http://127.0.0.1:4193/?qa=1",
+  "mode": "desktop",
+  "state": "HubExploration",
+  "requestedState": "HubExploration",
+  "appliedState": "HubExploration",
+  "runId": "salinlahi-three-scenes-20261122",
+  "seed": null,
+  "screenshotPath": "artifacts/three-scenes/desktop-cell.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 246,
+    "colorBuckets": 180,
+    "metrics": {
+      "colorBuckets": 210,
+      "colorEntropyBits": 5.98,
+      "edgeDensity": 0.361,
+      "luminance": {
+        "mean": 79.1,
+        "p5": 12.7,
+        "p95": 209.8,
+        "contrast": 197.1
+      },
+      "dominantColorShare": 0.08,
+      "nonBackgroundShare": 0.92
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 54,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 77483,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 169,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 64,
+          "limit": 60,
+          "ok": false
+        }
+      ],
+      "withinBudget": false
+    },
+    "diagnostics": {
+      "state": "HubExploration",
+      "renderer": {
+        "frame": 45,
+        "calls": 54,
+        "triangles": 77483,
+        "points": 120,
+        "lines": 0,
+        "geometries": 169,
+        "textures": 64
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

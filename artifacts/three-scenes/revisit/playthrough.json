@@ -1,0 +1,262 @@
+{
+  "paced": false,
+  "explore": true,
+  "elapsed": {
+    "hong-kongComplete": 121,
+    "berlinComplete": 190,
+    "handoff": 271,
+    "notebookOffered": 304
+  },
+  "shots": [
+    {
+      "name": "hong-kong-what-if",
+      "state": "MemoryDiorama",
+      "room": 2,
+      "frame": {
+        "frame": 4148,
+        "calls": 52,
+        "triangles": 23723,
+        "points": 120,
+        "lines": 0
+      },
+      "averageFps": 25.4,
+      "lowLuma": 13.9,
+      "highLuma": 206.6
+    },
+    {
+      "name": "berlin-what-if",
+      "state": "MemoryDiorama",
+      "room": 1,
+      "frame": {
+        "frame": 4017,
+        "calls": 41,
+        "triangles": 20423,
+        "points": 120,
+        "lines": 0
+      },
+      "averageFps": 28.6,
+      "lowLuma": 11.9,
+      "highLuma": 178.6
+    }
+  ],
+  "errors": [],
+  "voiceErrors": 0,
+  "recordings": [
+    {
+      "language": "en",
+      "cue": "F01",
+      "duration": 7.02,
+      "rms": 0.1104
+    },
+    {
+      "language": "en",
+      "cue": "F02",
+      "duration": 6.18,
+      "rms": 0.0929
+    },
+    {
+      "language": "en",
+      "cue": "F03",
+      "duration": 8.19,
+      "rms": 0.0958
+    },
+    {
+      "language": "en",
+      "cue": "F04",
+      "duration": 9.26,
+      "rms": 0.1094
+    },
+    {
+      "language": "en",
+      "cue": "F05",
+      "duration": 5.79,
+      "rms": 0.1079
+    },
+    {
+      "language": "en",
+      "cue": "F06",
+      "duration": 4.19,
+      "rms": 0.1192
+    },
+    {
+      "language": "en",
+      "cue": "F07",
+      "duration": 6.13,
+      "rms": 0.098
+    },
+    {
+      "language": "en",
+      "cue": "F08",
+      "duration": 0.96,
+      "rms": 0.0623
+    },
+    {
+      "language": "en",
+      "cue": "B01",
+      "duration": 7.96,
+      "rms": 0.1123
+    },
+    {
+      "language": "en",
+      "cue": "B02",
+      "duration": 2.81,
+      "rms": 0.1005
+    },
+    {
+      "language": "en",
+      "cue": "B03",
+      "duration": 7.16,
+      "rms": 0.1034
+    },
+    {
+      "language": "en",
+      "cue": "B04",
+      "duration": 6.53,
+      "rms": 0.1081
+    },
+    {
+      "language": "en",
+      "cue": "B05",
+      "duration": 8.47,
+      "rms": 0.0909
+    },
+    {
+      "language": "en",
+      "cue": "H01",
+      "duration": 6.17,
+      "rms": 0.1118
+    },
+    {
+      "language": "en",
+      "cue": "H02",
+      "duration": 2.98,
+      "rms": 0.1203
+    },
+    {
+      "language": "en",
+      "cue": "H03",
+      "duration": 5.89,
+      "rms": 0.103
+    },
+    {
+      "language": "en",
+      "cue": "H04",
+      "duration": 5.48,
+      "rms": 0.1003
+    },
+    {
+      "language": "en",
+      "cue": "H05",
+      "duration": 5.75,
+      "rms": 0.1018
+    },
+    {
+      "language": "tl",
+      "cue": "F01",
+      "duration": 6.27,
+      "rms": 0.1224
+    },
+    {
+      "language": "tl",
+      "cue": "F02",
+      "duration": 6.68,
+      "rms": 0.1302
+    },
+    {
+      "language": "tl",
+      "cue": "F03",
+      "duration": 9.33,
+      "rms": 0.1359
+    },
+    {
+      "language": "tl",
+      "cue": "F04",
+      "duration": 9.32,
+      "rms": 0.1083
+    },
+    {
+      "language": "tl",
+      "cue": "F05",
+      "duration": 5.87,
+      "rms": 0.1124
+    },
+    {
+      "language": "tl",
+      "cue": "F06",
+      "duration": 4.39,
+      "rms": 0.1183
+    },
+    {
+      "language": "tl",
+      "cue": "F07",
+      "duration": 6.69,
+      "rms": 0.1101
+    },
+    {
+      "language": "tl",
+      "cue": "F08",
+      "duration": 0.96,
+      "rms": 0.0623
+    },
+    {
+      "language": "tl",
+      "cue": "B01",
+      "duration": 9.06,
+      "rms": 0.1181
+    },
+    {
+      "language": "tl",
+      "cue": "B02",
+      "duration": 3.6,
+      "rms": 0.1224
+    },
+    {
+      "language": "tl",
+      "cue": "B03",
+      "duration": 7.01,
+      "rms": 0.117
+    },
+    {
+      "language": "tl",
+      "cue": "B04",
+      "duration": 6.73,
+      "rms": 0.1216
+    },
+    {
+      "language": "tl",
+      "cue": "B05",
+      "duration": 8.94,
+      "rms": 0.1309
+    },
+    {
+      "language": "tl",
+      "cue": "H01",
+      "duration": 7.15,
+      "rms": 0.1218
+    },
+    {
+      "language": "tl",
+      "cue": "H02",
+      "duration": 4.14,
+      "rms": 0.1179
+    },
+    {
+      "language": "tl",
+      "cue": "H03",
+      "duration": 5.81,
+      "rms": 0.1221
+    },
+    {
+      "language": "tl",
+      "cue": "H04",
+      "duration": 5.5,
+      "rms": 0.1209
+    },
+    {
+      "language": "tl",
+      "cue": "H05",
+      "duration": 6.31,
+      "rms": 0.1083
+    }
+  ]
+}
