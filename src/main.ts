@@ -1,0 +1,993 @@
+import * as T from 'three';
+import { CameraRig, type Framing } from './camera';
+import { bi, fort, memories, read, type Language, type Line } from './history';
+import { cards, dialogue, type CueId } from './dialogue';
+import { Soundscape } from './sound';
+import { Stage } from './stage';
+import { GameUI, recordText, type Marker } from './ui';
+
+type State =
+  | 'TitleScreen'
+  | 'HubExploration'
+  | 'MatchTransition'
+  | 'MemoryDiorama'
+  | 'FamilyVisit'
+  | 'EducationalSummary';
+type MemoryState = { phase: number; echoed: boolean; visited: boolean };
+type Visit = { memories: MemoryState[]; lidOpen: boolean; hollow: boolean; step: number; room: number; penRest: boolean; record: boolean; page: number; notebookReady: boolean; heard: CueId[] };
+type Target = {
+  key: string;
+  object: T.Object3D;
+  label: Line;
+  detail: Line;
+  subtle: boolean;
+  box: T.Box3;
+  center: T.Vector3;
+  pin: T.Vector3;
+};
+type Held = { key: string; since: number; method: 'pointer' | 'keyboard'; code: string; pointer: number; proxy: boolean };
+type Evidence = { target: Target; title: Line; text: Line; byline: Line };
+const saveKey = 'salinlahi.visit.2';
+const fresh = (): Visit => ({
+  memories: [0,1].map(() => ({phase:0,echoed:false,visited:false})),
+  hollow:false,lidOpen:false,step:0,room:0,penRest:false,record:false,page:0,notebookReady:false,heard:[],
+});
+function restore(): Visit | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(saveKey) || 'null');
+    const range = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    if (!v || !Array.isArray(v.memories) || v.memories.length !== 2 ||
+      !range(v.room,2) || !range(v.step,5) || typeof v.hollow !== 'boolean' ||
+      !v.memories.every((m: MemoryState) => m && range(m.phase,3) &&
+         typeof m.echoed === 'boolean' && typeof m.visited === 'boolean')) return null;
+    if (v.penRest === undefined) {
+      v.penRest = true;
+      v.notebookReady = v.step === 4 && (v.record || v.heardFarewell);
+      if (v.notebookReady) v.step = 5;
+      if (v.step >= 3) v.lidOpen = false;
+      v.memories.forEach((m: MemoryState) => { if (m.phase === 3) m.echoed = false; });
+    }
+    if (v.step > 0 && v.memories.some((m: MemoryState) => m.phase !== 3)) return null;
+    if (v.step >= 3 && !v.hollow) return null;
+    const value: Visit = {...fresh(), ...v};
+    value.heard = Array.isArray(v.heard) ? [...new Set<CueId>(v.heard.filter((id: CueId) => id in dialogue))] : [];
+    value.page = range(v.page,7) ? v.page : 0;
+    return value;
+  } catch { return null; }
+}
+const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
+const ui = new GameUI(document.querySelector<HTMLElement>('#ui')!, action);
+const sound = new Soundscape();
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const ray = new T.Raycaster(),
+  pointer = new T.Vector2(),
+  projection = new T.Vector3();
+let saved = restore(),
+  visit = saved ?? fresh();
+let lang: Language = 'en',
+  captions = true,
+  speed = 1, holdSeconds = 0.8;
+try {
+  const prefs = JSON.parse(localStorage.getItem('salinlahi.preferences') || '{}');
+  lang = prefs.lang === 'tl' ? 'tl' : 'en';
+  captions = prefs.captions !== false;
+  sound.setMuted(prefs.muted === true);
+  if ([0.5,0.8,1.2].includes(prefs.holdSeconds)) holdSeconds = prefs.holdSeconds;
+  if (typeof prefs.speed === 'number') speed = T.MathUtils.clamp(prefs.speed, 0.45, 1.55);
+} catch {}
+let stage: Stage,
+  rig: CameraRig,
+  ready = false,
+  pendingBegin = false;
+let state: State = 'TitleScreen',
+  current = 0,
+  entering = true,
+  soundMoved = false,
+  standing = false;
+let age = 0,
+  time = 0,
+  idle = 0,
+  lastFrame = performance.now(),
+  lastStep = 0;
+let evidence: Evidence | null = null,
+  held: Held | null = null;
+let pointerStart: { x: number; y: number; id: number } | null = null,
+  dragged = false,
+  locking = false,
+  lockDenied = false;
+let ignoreLockMotion = false,
+  focusKey: string | null = null,
+  keyboardKey: string | null = null;
+let studyingStove = false, paused = false, restartArmed = false, firstArrival = false;
+let motion: 'fold' | 'tuck' | null = null, motionAge = 0, afterVoice = 0;
+let justFinished = false, autoReturn = false, quietFor = 0, finalRest = 0, arrivalWait = 0, entryReady = false;
+let sentryHeard = false, coughHeard = false, hintAt = -1, alternateUntil = 0, gazeSoundKey = '';
+let subtitleCard = -1, autoLower = 0, touchUntil = 0, touchText = '';
+let currentCue: CueId | null = null,
+  lastCue: CueId | null = null,
+  speechEnded = false,
+  speechAge = 0;
+let cueToken = 0,
+  queue: CueId[] = [];
+let active: Target[] = [],
+  targets = new Map<string, Target>(),
+  markers: Marker[] = [],
+  lastHint = '';
+let frozen = false,
+  freeze: { state: State; age: number } | null = null;
+const frameTimes: number[] = [];
+const tr = (a: string, b: string) => (lang === 'en' ? a : b);
+const line = (s: Line) => read(s, lang);
+const locked = () => document.pointerLockElement === canvas;
+const foot = () => standing && ['HubExploration','MemoryDiorama'].includes(state) && !studyingStove && !evidence && !motion && visit.step !== 4;
+const complete = () => visit.memories.every((m) => m.phase === 3);
+const memory = () => memories[current];
+const progress = () => visit.memories[current];
+const memoryCue = (n: number): CueId => ((current === 0 ? 'B0' : 'H0') + n) as CueId;
+const heard = (id: CueId) => visit.heard.includes(id);
+const speakingFirst = () => !!currentCue && !heard(currentCue);
+
+function save() {
+  saved = visit;
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(visit));
+  } catch {}
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(
+      'salinlahi.preferences',
+      JSON.stringify({ lang, captions, muted: sound.muted, speed, holdSeconds })
+    );
+  } catch {}
+}
+function caption() {
+  const card = speechEnded ? Math.max(0,subtitleCard) : sound.voiceStatus.card || 0;
+  subtitleCard = card;
+  let text = '';
+  if (currentCue && captions) {
+    const parts = line(dialogue[currentCue]).split('‖').map((s) => s.trim());
+    text = parts[Math.min(card, parts.length - 1)];
+    if (currentCue === 'F04' && card === 1)
+      text += '\n' + tr('Farewell, dear ones. To die is to rest.', 'Paalam, mga mahal. Ang mamatay ay magpahinga.');
+    if (currentCue === 'F07' && card === 1 && lang === 'tl') text += '\nMay laman sa loob.';
+  }
+  ui.caption(currentCue === 'F08' ? tr('A woman in the doorway', 'Isang babae sa may pinto') : 'José Rizal', text);
+}
+function silence() {
+  ++cueToken; queue = []; currentCue = null; speechEnded = false; afterVoice = 0;
+  sound.stopVoice(); caption();
+}
+function nextLine() {
+  currentCue = queue.shift() ?? null;
+  speechAge = afterVoice = 0; speechEnded = false;
+  if (currentCue) {
+    lastCue = currentCue;
+    const token = ++cueToken;
+    sound.voice(currentCue, lang, () => { if (token === cueToken) speechEnded = true; }, heard(currentCue));
+  }
+  caption();
+}
+function say(...ids: CueId[]) {
+  queue.push(...ids.filter((id) => id !== currentCue && !queue.includes(id)));
+  if (!currentCue) nextLine();
+}
+function once(...ids: CueId[]) { say(...ids.filter((id) => !heard(id))); }
+function speechTick(dt: number) {
+  if (!currentCue) return;
+  speechAge += dt;
+  if (!speechEnded && sound.voiceStatus.card !== subtitleCard) caption();
+  if (!speechEnded || speechAge < 3) return;
+  if (!heard(currentCue)) { visit.heard.push(currentCue); save(); }
+  afterVoice += dt;
+  if (afterVoice >= 0.35) nextLine();
+}
+function heading() {
+  if (state === 'MemoryDiorama') return line(memory().title);
+  if (visit.step === 5) return line(cards.T14);
+  if (visit.step >= 3) return tr('At the door', 'Sa may pintuan');
+  return complete() ? tr('For my family', 'Para sa pamilya ko') : line(fort.title);
+}
+function objective() {
+  if (touchUntil > time) return touchText;
+  if (state === 'MemoryDiorama') {
+    if (progress().echoed) return alternateUntil > time ? line(current === 0 ? cards.T07 : cards.T08) : '';
+    return line(memory().objectives[progress().phase]);
+  }
+  if (state === 'FamilyVisit' || visit.step >= 4 || arrivalWait > 0 || finalRest > 0) return '';
+  if (studyingStove) return tr('Under the lid, a dark brass cup.', 'Sa ilalim ng takip, may madilim na tasang tanso.');
+  if (visit.step === 3) return visit.lidOpen ? tr('The lid lies beside the stove.', 'Katabi ng kalan ang takip.') : '';
+  if (visit.step === 2) return tr('Folded twice, it fits in his palm. Footsteps in the corridor.', 'Kasya sa palad ang nakatiklop na papel. May mga yabag sa pasilyo.');
+  if (visit.step === 1 || complete()) return tr('The afternoon light reaches the page.', 'Tumatama sa pahina ang liwanag ng hapon.');
+  return tr('Your family will be here this afternoon. A guard will hear every word.', 'Dadalaw ang pamilya mo ngayong hapon. Maririnig ng bantay ang bawat salita.');
+}
+function hint() {
+  if (state !== 'HubExploration' && state !== 'MemoryDiorama') return '';
+  if (paused || evidence || motion || held || currentCue || firstArrival || visit.step >= 4 || finalRest > 0 || arrivalWait > 0) return '';
+  if (hintAt < 0 && idle >= 10) hintAt = time;
+  return hintAt >= 0 && time-hintAt < 6 ? line(state === 'HubExploration' ? cards.T04 : current === 0 ? cards.T05 : cards.T06) : '';
+}
+function refresh() {
+  const text = hint();
+  ui.render({
+    state,
+    lang,
+    muted: sound.muted,
+    captions,
+    hasSave: !!saved,
+    standing: foot(),
+    studyingStove,
+    locked: locked(),
+    speed,
+    place: line(state === 'MemoryDiorama' ? current === 0 ? cards.T02 : cards.T03 : cards.T01),
+    heading: heading(),
+    objective: objective(),
+    hint: text,
+    evidenceTitle: evidence ? line(evidence.title) : '',
+    evidenceText: evidence ? line(evidence.text) : '',
+    evidenceSource: evidence ? line(evidence.byline) : '',
+    page: visit.page, paused, holdSeconds, notebookReady: visit.notebookReady,
+    ready,
+  });
+  lastHint = text;
+  caption();
+}
+function cancelHold() {
+  held = null;
+}
+function cancelInputs() {
+  cancelHold();
+  pointerStart = null;
+  dragged = false;
+  keyboardKey = null;
+  if (ready) {
+    rig.dragging = false;
+    rig.keys.clear();
+  }
+}
+function setState(s: State) {
+  studyingStove = false;
+  state = s;
+  age = 0;
+  idle = 0;
+  focusKey = null;
+  hintAt = -1; gazeSoundKey = ''; autoLower = 0;
+  evidence = null;
+  cancelInputs();
+  if (!foot() && locked()) document.exitPointerLock();
+  ui.markers([], null, null, 0);
+  markers = [];
+  active = [];
+  refresh();
+}
+function setupTargets() {
+  const w = stage.world,
+    hold = bi('Hold to examine', 'Diinan para suriin');
+  function add(key: string, object: T.Object3D, label: Line, detail: Line = hold, subtle = false) {
+    targets.set(key, {
+      key,
+      object,
+      label,
+      detail,
+      subtle,
+      box: new T.Box3(),
+      center: new T.Vector3(),
+      pin: new T.Vector3(),
+    });
+  }
+  add('pen',w.pen,bi('Set the pen down','Ibaba ang pluma'));
+  add('restart',w.pen,cards.T23);
+  add('notebook',w.notebook,cards.T14);
+  add('bookLeft',w.bookLeaves[0],bi('Turn the left page','Buklatin ang kaliwang pahina'));
+  add('bookRight',w.bookLeaves[1],bi('Turn the right page','Buklatin ang kanang pahina'));
+  add('bookClose',w.bookLeaves[2],bi('Close the notebook','Isara ang kuwaderno'));
+  add('lamp',w.lamp,bi('Warm your hand','Painitin ang kamay'));
+  add('waitPage',w.paper,bi('Rest your hand on the page','Ipatong ang kamay sa pahina'));
+  memories.forEach((m, i) => {
+    add('hub'+i,w.hub[i],i === 0 ? cards.T09 : cards.T10,bi('Hold to enter the memory','Diinan para balikan ang alaala'));
+    add('return'+i,w.twins[i],cards.T11,bi('Hold to return','Diinan para bumalik'),true);
+    add('cover'+i,w.covers[i],m.cover,bi('Hold to lift','Diinan para iangat'));
+    add('clue'+i,w.clues[i],m.clue,hold,true);
+    add('hesitate'+i,w.choices[i][0],m.hesitate,bi('Hold to try it','Diinan para subukan'),true);
+    add('commit'+i,w.choices[i][1],m.commit,bi('Hold to place it here','Diinan para ilagay rito'),true);
+    add('undo'+i,i === 0 ? w.choices[0][0] : w.covers[1],i === 0 ? bi('Open the drawer','Buksan ang kahon') : bi('Lift the ledger again','Iangat muli ang talaan'));
+  });
+  add('stove',w.lid,bi('Lift the stove lid','Iangat ang takip ng kalan'));
+  add('replaceLid',w.lid,bi('Set the lid back','Ibalik ang takip'));
+  add('closeLid',w.lid,bi('Close the stove','Isara ang kalan'));
+  add('hollow',w.hollow,bi('Examine the hollow','Suriin ang puwang'),hold,true);
+  add('write',w.paper,bi('Write the last line','Isulat ang huling taludtod'));
+  add('fold',w.paper,bi('Fold the farewell','Tiklupin ang tula'));
+  add('tuck',w.hollow,bi('Hide the page inside','Itago sa loob ang pahina'));
+  add('family',w.stove,bi('Give her the stove','Iabot sa kaniya ang kalan'));
+}
+function candidates() {
+  if (motion || paused || !ready) return [];
+  const byKey = (keys: string[]) => keys.map((key) => targets.get(key)!);
+  if (state === 'TitleScreen') return saved ? [] : byKey(['pen']);
+  if (state === 'EducationalSummary')
+    return byKey(['hub0','hub1','restart','bookClose',...(visit.page > 0 ? ['bookLeft'] : []),...(visit.page < 7 ? ['bookRight'] : [])]);
+  if (state === 'HubExploration') {
+    if (firstArrival || finalRest > 0 || arrivalWait > 0 || evidence) return [];
+    if (visit.step === 5) return byKey(visit.notebookReady ? ['hub0','hub1','notebook','restart'] : []);
+    if (visit.step === 3 && !visit.lidOpen) return byKey(['family']);
+    if (studyingStove) return byKey(visit.hollow && visit.step === 2 ? ['tuck','replaceLid'] : ['hollow','replaceLid']);
+    const keys = ['hub0','hub1','lamp'];
+    if (visit.step === 0) keys.push(complete() ? 'write' : 'waitPage');
+    if (visit.step === 1) keys.push('fold');
+    if (visit.step === 3) keys.push('closeLid');
+    else if (visit.lidOpen) keys.push(visit.hollow && visit.step === 2 ? 'tuck' : 'hollow','replaceLid');
+    else keys.push('stove');
+    return byKey(keys);
+  }
+  if (state !== 'MemoryDiorama') return [];
+  const p = progress(), keys = ['return'+current];
+  if (evidence) return byKey(keys);
+  if (p.echoed) keys.push('undo'+current);
+  else if (p.phase === 0) keys.push('cover'+current);
+  else if (p.phase < 3) {
+    keys.push('clue'+current);
+    if (p.phase === 2) keys.push('hesitate'+current,'commit'+current);
+  } else if (current === 0) keys.push('clue0');
+  return byKey(keys);
+}
+function bounds(a: Target) {
+  a.object.updateWorldMatrix(true, true);
+  a.box.setFromObject(a.object).getCenter(a.center);
+  a.pin.copy(a.center);
+  a.pin.y = Math.min(a.box.max.y + 0.028, a.center.y + 0.13);
+}
+function intersect(x: number, y: number) {
+  ray.setFromCamera(pointer.set(x, y), stage.camera);
+  let nearest: Target | null = null,
+    distance = foot() ? 3.7 : Infinity;
+  for (const a of active) {
+    if (!ray.ray.intersectsBox(a.box)) continue;
+    const h = ray.intersectObject(a.object, true)[0];
+    if (h && h.distance < distance) {
+      distance = h.distance;
+      nearest = a;
+    }
+  }
+  return nearest;
+}
+function underPointer() {
+  if (foot() && locked()) return intersect(0, 0)?.key ?? null;
+  return rig.hasMouse ? (intersect(rig.mouse.x, rig.mouse.y)?.key ?? null) : null;
+}
+function updateTargets() {
+  active = candidates();
+  for (const a of active) bounds(a);
+  const hovered =
+    !locked() && !rig.dragging && rig.hasMouse
+      ? document.querySelector<HTMLElement>('[data-marker]:hover')?.dataset.marker
+      : null;
+  const k = keyboardKey ?? hovered ?? (!rig.dragging ? underPointer() : null);
+  focusKey = active.some((a) => a.key === k) ? k! : null;
+  if (state === 'MemoryDiorama' && !evidence && progress().phase === 2 && !progress().echoed && !speakingFirst() && focusKey && /^(commit|hesitate)/.test(focusKey)) once(memoryCue(4));
+  if (state === 'HubExploration' && focusKey && focusKey !== gazeSoundKey && /^hub/.test(focusKey)) {
+    const i = Number(focusKey.slice(-1)); if (visit.memories[i].visited && visit.memories[i].phase !== 3) sound.play(i ? 'harbor' : 'tram',0.18);
+  }
+  gazeSoundKey = focusKey ?? '';
+  markers = [];
+  for (const a of active) {
+    if (foot() && locked() && focusKey !== a.key) continue;
+    projection.copy(a.pin).project(stage.camera);
+    if (Math.abs(projection.x) > 0.975 || Math.abs(projection.y) > 0.94 || Math.abs(projection.z) >= 1)
+      continue;
+    markers.push({
+      key: a.key,
+      x: ((projection.x + 1) * innerWidth) / 2,
+      y: ((1 - projection.y) * innerHeight) / 2,
+      label: a.key === 'hub0' && visit.memories[0].phase === 3 ? line(cards.T12) :
+        a.key === 'hub1' && visit.memories[1].phase === 3 ? line(cards.T13) :
+        a.key === 'restart' && restartArmed ? tr('Hold again to begin the afternoon','Diinan muli para magsimula') : line(a.label),
+      detail: line(a.detail),
+      subtle: a.subtle && !(hintAt >= 0 && time - hintAt < 3),
+    });
+  }
+  ui.markers(markers, focusKey, held?.key ?? null, held ? Math.min(1, (time - held.since) / holdSeconds) : 0);
+  canvas.style.cursor = rig.dragging ? 'grabbing' : focusKey && !foot() ? 'pointer' : '';
+}
+function updateArt(snap = false) {
+  visit.memories.forEach((m,i) => {
+    stage.world.setMemory(i,m.phase,m.echoed,m.visited);
+    stage.setMemoryLight(i,m.echoed);
+  });
+  stage.world.setFort(visit.step,visit.lidOpen,visit.penRest,visit.record ? visit.page : -1);
+  stage.setAfternoon(visit.memories.map((m) => m.phase === 3),visit.step,visit.step >= 3 && !visit.lidOpen);
+  if (visit.record) {
+    const {title,body,source} = recordText(visit.page,lang);
+    stage.world.inscribeRecord(visit.page,title,body,source);
+  }
+  if (snap) {
+    stage.world.tick(3);
+    stage.letter.mesh.visible = false;
+    if (visit.step === 2 && !visit.room) stage.fold(1);
+  }
+  stage.invalidateShadows();
+}
+function memoryEntry() {
+  entryReady = true; coughHeard = false;
+  setState('MemoryDiorama');
+}
+function resumeUnfinished() {
+  const p = progress().phase;
+  once(memoryCue(1));
+  if (p >= 1) once(memoryCue(2));
+  if (p >= 2) once(memoryCue(3));
+  if (p === 3) once(memoryCue(4),memoryCue(5));
+}
+function begin() {
+  if (state !== 'TitleScreen') return;
+  if (!ready) { pendingBegin = true; return; }
+  const resumed = visit.penRest;
+  visit.penRest = true;
+  if (resumed) sound.unlock(); else sound.beginAfternoon();
+  silence(); rig.reset(); rig.sensitivity = speed;
+  current = Math.max(0,visit.room-1);
+  stage.setRoom(visit.room);
+  sound.location(visit.room,visit.memories[0].phase === 3);
+  updateArt(resumed);
+  if (visit.room) memoryEntry();
+  else if (visit.record) setState('EducationalSummary');
+  else if (visit.step === 4) {
+    setState('FamilyVisit'); once('F07','F08');
+  } else if (visit.step === 5 && !visit.notebookReady) {
+    setState('FamilyVisit'); quietFor = 0;
+  } else {
+    setState('HubExploration');
+    firstArrival = !heard('F02') && visit.step === 0 && !visit.memories.some((m) => m.visited);
+    sentryHeard = false;
+    if (!firstArrival && visit.step >= 1 && visit.step <= 3) {
+      once('F04');
+      if (visit.step >= 2) once('F05');
+      if (visit.step === 3) once('F06');
+    }
+    if (visit.hollow && !heard('F03')) once('F03');
+    if (visit.step === 3 && !visit.lidOpen) { sound.play('arrival'); arrivalWait = 10; }
+  }
+  if (resumed) rig.update(framing(),0,stage.room,null,true);
+  save(); refresh();
+}
+function match(id: number, incoming: boolean) {
+  if (id !== 0 && id !== 1) return;
+  if (incoming) visit.memories[id].visited = true;
+  if (!incoming && autoReturn) justFinished = true;
+  rig.resetPan();
+  visit.record = false; restartArmed = false; autoReturn = false; quietFor = 0; alternateUntil = 0;
+  silence(); lastCue = null; evidence = null;
+  entering = incoming; current = id; soundMoved = false;
+  updateArt(); save();
+  stage.letter.mesh.visible = false;
+  stage.startMatch(id,incoming,reducedMotion.matches,standing);
+  setState('MatchTransition');
+}
+function showEvidence(target: Target, title: Line, text: Line, byline: Line) {
+  evidence = {target,title,text,byline}; autoLower = 0;
+  if (locked()) document.exitPointerLock();
+  cancelInputs(); refresh();
+}
+function lowerEvidence() {
+  evidence = null; studyingStove = false; autoLower = 0;
+  cancelInputs(); refresh();
+}
+function startAgain() {
+  silence(); saved = null; visit = fresh(); current = 0; lastCue = null;
+  motion = null; standing = false; restartArmed = false;
+  finalRest = arrivalWait = quietFor = alternateUntil = 0;
+  try {localStorage.removeItem(saveKey);} catch {}
+  sound.location(0,false); sound.endAfternoon(); stage.setRoom(0);
+  rig.reset(); updateArt(true); setState('TitleScreen');
+  rig.update('opening',0,0,null,true);
+}
+function apply(target: Target) {
+  if (!candidates().includes(target) || speakingFirst()) return;
+  idle = 0; cancelHold();
+  const key = target.key;
+  if (key === 'pen') { begin(); return; }
+  if (key.startsWith('hub')) { match(Number(key.slice(-1)),true); return; }
+  if (key.startsWith('return')) { match(current,false); return; }
+  if (key === 'restart') {
+    if (restartArmed) { startAgain(); return; }
+    restartArmed = true;
+    touchText = tr('Hold the pen once more to begin again.','Diinan muli ang pluma upang magsimula.');
+    touchUntil = time+6; refresh(); return;
+  }
+  restartArmed = false;
+  if (key === 'notebook') {
+    visit.record = true; sound.play('record'); setState('EducationalSummary');
+  } else if (key.startsWith('book')) {
+    sound.play('paper');
+    if (key === 'bookClose') { visit.record = false; setState('HubExploration'); }
+    else visit.page = Math.max(0,Math.min(7,visit.page+(key === 'bookRight' ? 1 : -1)));
+  } else if (state === 'MemoryDiorama') {
+    const m = memory(), p = progress();
+    if (key.startsWith('cover')) {
+      p.phase = 1; sound.play('paper'); once(memoryCue(2));
+    } else if (key.startsWith('clue')) {
+      p.phase = Math.max(2,p.phase);
+      sound.play('paper'); say(memoryCue(3));
+      showEvidence(target,m.clueTitle,m.clueText,current === 0 ?
+        bi('Berlin · printer’s estimate','Berlin · kuwenta ng imprenta') : bi('Hong Kong · 20 June 1892','Hong Kong · 20 Hunyo 1892'));
+    } else if (key.startsWith('hesitate')) {
+      if (!heard(memoryCue(4))) return;
+      p.echoed = true; alternateUntil = time+8;
+      sound.play(current === 0 ? 'drawer' : 'patientBell');
+      if (current === 1) sound.play('harbor',.45);
+    } else if (key.startsWith('undo')) {
+      p.echoed = false; alternateUntil = 0; sound.play(current === 0 ? 'drawer' : 'paper');
+    } else if (key.startsWith('commit')) {
+      if (!heard(memoryCue(4))) return;
+      p.phase = 3; autoReturn = true; quietFor = 0;
+      sound.play(current === 0 ? 'press' : 'harbor');
+      once(memoryCue(5)); sound.location(stage.room,visit.memories[0].phase === 3);
+    }
+  } else if (key === 'lamp' || key === 'waitPage') {
+    stage.world.gesture(key === 'lamp' ? 'lamp' : 'page');
+    touchText = key === 'lamp' ? tr('The glass warms his palm.','Umiinit ang palad niya sa salamin.') :
+      tr('His hand stops at the pen. The last line is still blank.','Huminto ang kamay niya sa pluma. Blangko pa ang huling taludtod.');
+    touchUntil = time+3;
+  } else if (key === 'stove') {
+    visit.lidOpen = true; studyingStove = true; sound.play('stove');
+    if (locked()) document.exitPointerLock();
+    cancelInputs();
+  } else if (key === 'replaceLid' || key === 'closeLid') {
+    studyingStove = false; visit.lidOpen = false; sound.play('stove');
+    if (key === 'closeLid') { sound.play('arrival'); arrivalWait = 10; }
+  } else if (key === 'hollow') {
+    visit.hollow = true; stage.world.gesture('hollow'); say('F03');
+    showEvidence(target,bi('Inside the supper stove','Sa loob ng kalan'),bi('Brass. Clean and dry, a thumb deep.','Tanso. Malinis at tuyo. Isang hinlalaki ang lalim.'),bi('Fort Santiago','Fort Santiago'));
+  } else if (key === 'write') {
+    visit.step = 1; sound.play('ink'); once('F04');
+    showEvidence(target,bi('The last line','Ang huling taludtod'),bi('¡Adiós, queridos seres, morir es descansar!','¡Adiós, queridos seres, morir es descansar!'),bi('The untitled farewell','Ang tulang walang pamagat'));
+  } else if (key === 'fold') {
+    visit.step = 2; motion = 'fold'; motionAge = 0; sound.play('fold'); once('F05'); stage.fold(0);
+  } else if (key === 'tuck') {
+    studyingStove = false; visit.step = 3; motion = 'tuck'; motionAge = 0; stage.pickUpLetter(); sound.play('paper'); once('F06');
+  } else if (key === 'family') {
+    visit.step = 4; quietFor = 0; sound.play('stove'); setState('FamilyVisit'); once('F07','F08');
+  }
+  updateArt(); save(); refresh();
+}
+function framing(): Framing {
+  if (state === 'TitleScreen') return 'opening';
+  if (evidence || studyingStove) return 'inspect';
+  if (state === 'FamilyVisit' && visit.step === 4) return 'family';
+  if (visit.step === 5 && visit.room === 0) return 'empty';
+  if (motion === 'tuck') return 'stove';
+  if (motion === 'fold') return 'desk';
+  if (foot()) return 'foot';
+  return state === 'MemoryDiorama' ? 'memory' : 'seat';
+}
+function tick(dt: number) {
+  if (paused) return;
+  stage.world.tick(dt);
+  if (state === 'MatchTransition') {
+    if (!soundMoved && age >= 1.5) {
+      soundMoved = true;
+      sound.play(entering ? current === 0 ? 'tram' : 'harbor' : 'sentry');
+      sound.location(entering ? current+1 : 0,visit.memories[0].phase === 3);
+    }
+    if (stage.updateMatch(age)) {
+      visit.room = entering ? current+1 : 0;
+      if (standing) rig.standFromCamera(stage.room);
+      if (entering) memoryEntry();
+      else {
+        setState('HubExploration');
+        if (complete() && !visit.step && !visit.heard.includes('F04') && justFinished) finalRest = 7;
+        if (visit.step === 2) stage.fold(1);
+      }
+      justFinished = false; save(); refresh();
+    }
+    return;
+  }
+  speechTick(dt);
+  if (firstArrival && state === 'HubExploration') {
+    if (age >= 3) once('F01');
+    if (age >= 10 && !sentryHeard) { sentryHeard = true; sound.play('sentry'); }
+    if (age >= 14) once('F02');
+    if (age >= 22 && heard('F02')) { firstArrival = false; idle = 0; refresh(); }
+  }
+  if (state === 'MemoryDiorama') {
+    if (age >= 2 && entryReady) { entryReady = false; resumeUnfinished(); }
+    if (current === 1 && age >= 4 && !coughHeard) { coughHeard = true; sound.play('cough'); }
+    if (autoReturn && heard(memoryCue(5)) && !currentCue) {
+      quietFor += dt;
+      if (quietFor >= 3) { justFinished = true; match(current,false); return; }
+    }
+  }
+  if (finalRest > 0 && (finalRest = Math.max(0,finalRest-dt)) === 0) refresh();
+  if (arrivalWait > 0 && (arrivalWait = Math.max(0,arrivalWait-dt)) === 0) refresh();
+  if (touchUntil > 0 && time >= touchUntil) { touchUntil = 0; refresh(); }
+  if (alternateUntil > 0 && time >= alternateUntil) { alternateUntil = 0; refresh(); }
+  if (evidence && !currentCue) {
+    autoLower += dt;
+    if (autoLower >= 2) lowerEvidence();
+  }
+  if (motion) {
+    motionAge += dt;
+    const k = Math.min(1,motionAge/(motion === 'fold' ? 1.5 : 1.35));
+    if (motion === 'fold') stage.fold(k); else stage.tuck(k);
+    if (k >= 1) { motion = null; stage.invalidateShadows(); refresh(); }
+  }
+  if (state === 'FamilyVisit' && !currentCue && !queue.length) {
+    if (visit.step === 4 && heard('F08')) {
+      visit.step = 5; quietFor = 0; sound.play('leave'); updateArt(); save(); refresh();
+    } else if (visit.step === 5 && (quietFor += dt) >= 23) {
+      visit.notebookReady = true; save(); setState('HubExploration');
+    }
+  }
+  let at: T.Vector3 | null = null;
+  if (studyingStove || evidence) {
+    const target = evidence?.target ?? targets.get('hollow')!;
+    bounds(target); at = target.center;
+  }
+  const lookStep = dt;
+  rig.update(framing(),Math.min(lookStep,.09),stage.room,at);
+  updateTargets();
+  if (held) {
+    const target = active.find((a) => a.key === held?.key);
+    if (!target || (!held.proxy && !markers.some((m) => m.key === held?.key)) ||
+        (!held.proxy && held.method === 'pointer' && focusKey !== held.key)) cancelHold();
+    else if (time-held.since >= holdSeconds) apply(target);
+  }
+  const text = hint();
+  if (text !== lastHint) { lastHint = text; ui.hint(text); }
+}
+function lock() {
+  if (!foot() || locked() || locking || typeof canvas.requestPointerLock !== 'function') return;
+  locking = true;
+  try {
+    const req = canvas.requestPointerLock();
+    req?.catch(() => {
+      locking = false;
+      lockDenied = true;
+      refresh();
+    });
+  } catch {
+    locking = false;
+    lockDenied = true;
+  }
+}
+function action(name: string, value?: string) {
+  if (state === 'TitleScreen') sound.prime();
+  else if (!paused && name !== 'speed') sound.unlock();
+  if (name === 'pause') {
+    paused = !paused; cancelInputs();
+    if (paused && locked()) document.exitPointerLock();
+    sound.visibility(paused || document.hidden); lastFrame = performance.now();
+    refresh(); return;
+  }
+  if (name === 'holdTime') {
+    const n = Number(value);
+    if ([.5,.8,1.2].includes(n)) { holdSeconds = n; savePrefs(); refresh(); }
+    return;
+  }
+  if (name === 'lang') {
+    lang = lang === 'en' ? 'tl' : 'en';
+    if (currentCue) { const pending = [currentCue,...queue]; silence(); say(...pending); }
+    if (ready && visit.record) updateArt();
+    savePrefs(); refresh(); return;
+  }
+  if (name === 'captions' || name === 'mute') {
+    if (name === 'captions') captions = !captions; else sound.setMuted(!sound.muted);
+    savePrefs(); refresh(); return;
+  }
+  if (name === 'speed') {
+    const n = Number(value);
+    if (Number.isFinite(n)) { speed = T.MathUtils.clamp(n,.45,1.55); if (ready) rig.sensitivity = speed; savePrefs(); }
+    return;
+  }
+  if (paused) return;
+  if (name === 'begin' && saved) { begin(); return; }
+  if (!ready) return;
+  if (name === 'mode' && ['HubExploration','MemoryDiorama'].includes(state) && !evidence && !motion && !studyingStove && visit.step < 4) {
+    cancelInputs(); standing = !standing; rig.resetPan();
+    if (standing) { lockDenied = false; rig.standFromCamera(stage.room); lock(); }
+    else if (locked()) document.exitPointerLock();
+    refresh();
+  } else if (name === 'lock') lock();
+  else if (name === 'lower' && evidence) lowerEvidence();
+  else if (name === 'wide' && studyingStove) { studyingStove = false; cancelInputs(); refresh(); }
+  else if (name === 'listen' && !currentCue && lastCue && heard(lastCue)) say(lastCue);
+}
+function track(e: PointerEvent) {
+  rig.hasMouse = true;
+  rig.mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+}
+function startHold(key: string | null, method: Held['method'], code = '', pointerId = -1, proxy = false) {
+  if (paused || !key || held || speakingFirst() || !active.some((a) => a.key === key)) return;
+  if (state === 'MemoryDiorama' && entryReady) return;
+  if (state === 'MemoryDiorama' && /^(hesitate|commit)/.test(key) && !heard(memoryCue(4))) {
+    once(memoryCue(4)); return;
+  }
+  idle = 0;
+  held = {key,since:time,method,code,pointer:pointerId,proxy};
+}
+function controls() {
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    const el = e.target as HTMLElement;
+    const marker = el.closest<HTMLElement>('[data-marker]');
+    const proxy = el.closest<HTMLElement>('[data-hold]');
+    if ((!marker && !proxy && el !== canvas) || paused) return;
+    if (state === 'TitleScreen') sound.prime(); else sound.unlock();
+    keyboardKey = null;
+    if (!locked()) track(e);
+    if (
+      foot() &&
+      !locked() &&
+      !lockDenied &&
+      !marker && !proxy &&
+      e.pointerType === 'mouse' &&
+      typeof canvas.requestPointerLock === 'function'
+    ) {
+      lock();
+      return;
+    }
+    updateTargets();
+    pointerStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    dragged = false;
+    startHold(proxy?.dataset.hold ?? marker?.dataset.marker ?? underPointer(), 'pointer', '', e.pointerId, !!proxy);
+    if (el === canvas && !locked()) canvas.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!e.isPrimary || locked()) return;
+    track(e);
+    keyboardKey = null;
+    if (!pointerStart || pointerStart.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y) > 7) {
+      dragged = true;
+      cancelHold();
+    }
+    if (dragged && !paused && (state === 'HubExploration' || state === 'MemoryDiorama' || (state === 'FamilyVisit' && visit.step === 5)) && !evidence && !motion) {
+      rig.dragging = true;
+      rig.look(e.movementX, e.movementY, foot());
+    }
+  });
+  // Locked mouse movement only enters through this listener. Ignore the warp
+  // generated by desktop Chrome when it first takes ownership of the cursor.
+  document.addEventListener('mousemove', (e) => {
+    if (!locked() || !foot()) return;
+    if (ignoreLockMotion) {
+      ignoreLockMotion = false;
+      return;
+    }
+    rig.look(e.movementX, e.movementY, true);
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    if (state === 'TitleScreen') sound.prime();
+    if (held?.method === 'pointer' && held.pointer === e.pointerId) {
+      if (state !== 'TitleScreen' && !dragged) sound.play(/stove|Lid|hollow|lamp|bell/i.test(held.key) ? 'stove' : 'paper',.18);
+      cancelHold();
+    }
+    if (pointerStart?.id === e.pointerId) {
+      pointerStart = null;
+      dragged = false;
+      rig.dragging = false;
+    }
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointercancel', cancelInputs);
+  document.addEventListener('pointerlockchange', () => {
+    locking = false;
+    ignoreLockMotion = locked();
+    cancelInputs();
+    refresh();
+  });
+  document.addEventListener('pointerlockerror', () => {
+    locking = false;
+    lockDenied = true;
+    refresh();
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (!e.relatedTarget && !locked()) {
+      rig.hasMouse = false;
+      cancelHold();
+    }
+  });
+  document.addEventListener('focusin', (e) => {
+    const el = e.target as HTMLElement;
+    keyboardKey = el.dataset.marker ?? null;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
+    if (e.code === 'KeyP' || (paused && e.code === 'Escape')) { if (!e.repeat) action('pause'); e.preventDefault(); return; }
+    if (paused) return;
+    if (state === 'TitleScreen') sound.prime();
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && foot()) {
+      e.preventDefault();
+      rig.keys.add(e.code);
+      return;
+    }
+    if (e.repeat) return;
+    if (e.code === 'KeyL') action('lang');
+    else if (e.code === 'KeyM') action('mute');
+    else if (e.code === 'KeyC') action('captions');
+    else if (e.code === 'KeyG') action('mode');
+    else if (e.code === 'Escape' && evidence) action('lower');
+    else if (e.code === 'Escape' && studyingStove) action('wide');
+    else if (e.code === 'Escape') action('pause');
+    else if (
+      ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.code) &&
+      !locked() &&
+      markers.length
+    ) {
+      e.preventDefault();
+      cancelHold();
+      const step = ['ArrowLeft', 'ArrowUp'].includes(e.code) ? -1 : 1;
+      const index = markers.findIndex((m) => m.key === keyboardKey);
+      const next =
+        index < 0 ? (step > 0 ? 0 : markers.length - 1) : (index + step + markers.length) % markers.length;
+      keyboardKey = markers[next].key;
+      document
+        .querySelector<HTMLButtonElement>('[data-marker="' + keyboardKey + '"]')
+        ?.focus({ preventScroll: true });
+    } else if (['Space', 'KeyE', 'Enter'].includes(e.code) && (active.length || held)) {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      const proxy = button?.dataset.hold;
+      if (button && !proxy && !button.dataset.marker && e.code !== 'KeyE') return;
+      updateTargets();
+      const key = proxy ?? keyboardKey ?? (locked() ? underPointer() : focusKey) ?? (state === 'TitleScreen' && !saved ? 'pen' : null);
+      if (key) {
+        e.preventDefault();
+        startHold(key, 'keyboard', e.code,-1,!!proxy || state === 'TitleScreen');
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    rig.keys.delete(e.code);
+    if (held?.method === 'keyboard' && held.code === e.code) cancelHold();
+  });
+  window.addEventListener('blur', cancelInputs);
+  document.addEventListener('visibilitychange', () => {
+    cancelInputs();
+    lastFrame = performance.now();
+    sound.visibility(document.hidden || paused);
+  });
+  window.addEventListener('resize', () => stage.resize());
+}
+function animate(now: number) {
+  const real = Math.max(0, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (!document.hidden) {
+    let dt = frozen || paused ? 0 : Math.min(real, 0.25);
+    if (freeze && state === freeze.state && age + dt >= freeze.age) {
+      dt = Math.max(0, freeze.age - age);
+      freeze = null;
+      frozen = true;
+    }
+    if (real > 0 && real < 1 && !frozen) {
+      frameTimes.push(real);
+      if (frameTimes.length > 120) frameTimes.shift();
+    }
+    lastStep = dt;
+    time += dt;
+    age += dt;
+    idle += dt;
+    tick(dt);
+    if (state !== 'TitleScreen' && !paused) sound.tick();
+    document.documentElement.style.setProperty('--hold-fill',held ? Math.min(1,(time-held.since)/holdSeconds)*100+'%' : '0%');
+    stage.draw(time);
+  }
+  requestAnimationFrame(animate);
+}
+function diagnostics() {
+  const snapshot = () => ({
+    state,
+    age,
+    time,
+    frameStep: lastStep,
+    room: stage.room,
+    current,
+    visit: structuredClone(visit),
+    lang,
+    captions,
+    muted: sound.muted,
+    locked: locked(),
+    standing,
+    speed,
+    focus: focusKey,
+    held: held?.key,
+    markers,
+    matchProgress: stage.matchProgress,
+    matchMix: stage.matchMix,
+    motion,
+    evidence: !!evidence,
+    cue: currentCue, paused, holdSeconds, firstArrival, entryReady, speakingFirst: speakingFirst(), autoReturn, finalRest, arrivalWait, quietFor,
+    queued: [...queue],
+    voice: sound.voiceStatus,
+    audio: sound.status,
+    audioEvents: { ...sound.events },
+    frozen,
+    position: stage.camera.position.toArray(),
+    camera: stage.camera.quaternion.toArray(),
+    fov: stage.camera.fov,
+    walk: rig.walk.toArray(),
+    draw: { ...stage.renderer.info.render },
+    memory: { ...stage.renderer.info.memory },
+    pixelRatio: stage.renderer.getPixelRatio(),
+    fps:
+      frameTimes.length /
+      Math.max(
+        0.001,
+        frameTimes.reduce((a, b) => a + b, 0)
+      ),
+    aims: active.map((a) => {
+      projection.copy(a.center).project(stage.camera);
+      return {
+        key: a.key,
+        x: ((projection.x + 1) * innerWidth) / 2,
+        y: ((1 - projection.y) * innerHeight) / 2,
+      };
+    }),
+  });
+  Object.assign(window, {
+    __salinlahi: {
+      snapshot,
+      freezeAt(s: State, at: number) {
+        freeze = { state: s, age: at };
+      },
+      resume() {
+        freeze = null;
+        frozen = false;
+        lastFrame = performance.now();
+      },
+    },
+  });
+  Object.defineProperty(window, '__THREE_GAME_DIAGNOSTICS__', {
+    configurable: true,
+    get: () => ({ state, renderer: { ...stage.renderer.info.render, ...stage.renderer.info.memory } }),
+  });
+}
+async function boot() {
+  refresh();
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  try {
+    await document.fonts.load('32px "Manuscript Hand"');
+    sound.prepare();
+    stage = new Stage(canvas);
+    rig = new CameraRig(stage.camera, stage.world, () => sound.play('step'));
+    rig.sensitivity = speed;
+    stage.world.setFort(0,false,!!saved,-1);
+    stage.world.tick(3);
+    rig.update('opening', 0, 0, null, true);
+    await stage.warmup();
+    setupTargets();
+    ready = true;
+    controls();
+    refresh();
+    if (new URLSearchParams(location.search).has('qa')) diagnostics();
+    if (pendingBegin) begin();
+    lastFrame = performance.now();
+    requestAnimationFrame(animate);
+  } catch (error) {
+    console.error(error);
+    const alert = document.createElement('p');
+    alert.className = 'room-error';
+    alert.setAttribute('role', 'alert');
+    alert.textContent =
+      'The 3D room could not open. Enable WebGL 2 or hardware acceleration and reload. / Hindi mabuksan ang silid. Paganahin ang WebGL 2 at i-reload ang pahina.';
+    document.body.append(alert);
+  }
+}
+const started = boot();
+if (new URLSearchParams(location.search).has('qa')) {
+  Object.assign(window, {
+    __THREE_GAME_TEST_HOOKS__: {
+      async setState(s: string) {
+        await started;
+        if (!ready) throw Error('Room failed to load');
+        if (s === 'HubExploration' && state === 'TitleScreen') begin();
+        if (s !== state) throw Error('Reach the scene through its objects');
+        return { state: s };
+      },
+      setPausedForScreenshot(value: boolean) {
+        frozen = value;
+        lastFrame = performance.now();
+      },
+    },
+  });
+}

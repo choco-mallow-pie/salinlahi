@@ -1,0 +1,288 @@
+import './style.css';
+import { fort, memories, read, type Language } from './history';
+import { cards } from './dialogue';
+
+export type Marker = {
+  key: string;
+  x: number;
+  y: number;
+  label: string;
+  detail: string;
+  subtle: boolean;
+};
+
+export type View = {
+  state: string;
+  lang: Language;
+  muted: boolean;
+  captions: boolean;
+  hasSave: boolean;
+  standing: boolean;
+  studyingStove: boolean;
+  locked: boolean;
+  speed: number;
+  place: string;
+  heading: string;
+  objective: string;
+  hint: string;
+  evidenceTitle: string;
+  evidenceText: string;
+  evidenceSource: string;
+  page: number;
+  paused: boolean;
+  holdSeconds: number;
+  notebookReady: boolean;
+  ready: boolean;
+};
+
+const paths = {
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM16 8a6 6 0 0 1 0 8m2.5-10.5a9 9 0 0 1 0 13"/>',
+  silent: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6"/>',
+  captions:
+    '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M10.2 10a2.5 2.5 0 1 0 0 4m7.1-4a2.5 2.5 0 1 0 0 4"/>',
+  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
+  clock: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7v5l3 2"/>',
+  feather:
+    '<path d="M3 21c4-6 7-10 15-15M6.8 15.7C5.2 8.8 11.5 3.2 21 2c-.6 2.7-1.5 5.1-2.8 7l-4.3.7 2.6 1.1c-2 2.7-5.3 4.5-9.7 4.9Z"/>',
+  paper: '<path d="M5 2.5h9L19 8v13.5H5zM14 3v5h5M8.3 12h7.5m-7.5 3h6"/>',
+  book: '<path d="M2 5c3.6-.9 7.5-.4 10 1.6C14.5 4.6 18.4 4.1 22 5v14c-3.6-.9-7.5-.4-10 1.6C9.5 18.6 5.6 18.1 2 19zm10 1.6v14"/>',
+  eye: '<path d="M1.5 12s4.1-6 10.5-6 10.5 6 10.5 6-4.1 6-10.5 6S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+  mouse: '<rect x="5.5" y="2.2" width="13" height="19.6" rx="6.5"/><path d="M12 4.7V9"/>',
+  replay: '<path d="M5 8a8 8 0 1 1-1 7M5 3v5h5"/>',
+  link: '<path d="M5 19 18 6M7 6h11v11"/>',
+};
+
+function icon(name: keyof typeof paths, className = '') {
+  return `<svg class="icon ${className}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+}
+
+// A bookplate fleuron with eight principal rays, alluding to the Philippine sun.
+function sun() {
+  const rays = Array.from(
+    { length: 8 },
+    (_, i) =>
+      `<g transform="rotate(${i * 45} 22 22)"><path d="M22 1v9m-2.55-4.6.85 4.1m4.25-4.1-.85 4.1"/></g>`
+  ).join('');
+  return `<svg class="archive-sun" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">${rays}<circle cx="22" cy="22" r="9.6"/><circle cx="22" cy="22" r="7.3" stroke-width=".65"/><path d="m22 16 1.15 4.75L28 22l-4.85 1.25L22 28l-1.15-4.75L16 22l4.85-1.25z" fill="currentColor" stroke="none"/></svg>`;
+}
+
+function esc(value: string) {
+  return value.replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!
+  );
+}
+
+function primary(action: string, label: string, glyph: keyof typeof paths = 'arrow') {
+  return `<button type="button" class="primary-action" data-action="${action}" id="${action}"><span>${esc(label)}</span>${icon(glyph)}</button>`;
+}
+
+function passage(value: string) {
+  return esc(value).replace(/\n/g, '<br>');
+}
+
+function paperGrain() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 112;
+  const ctx = c.getContext('2d')!;
+  const tile = ctx.createImageData(c.width, c.height);
+  let seed = 1896;
+  for (let i = 0; i < tile.data.length; i += 4) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const gray = seed >>> 24;
+    tile.data[i] = tile.data[i + 1] = tile.data[i + 2] = gray;
+    tile.data[i + 3] = 26;
+  }
+  ctx.putImageData(tile, 0, 0);
+  return `url(${c.toDataURL()})`;
+}
+
+type Action = (name: string, value?: string) => void;
+
+function holdButton(key: string,label: string) {
+  return `<button type="button" class="hold-word" data-hold="${key}" aria-label="${esc(label)}">${esc(label)}</button>`;
+}
+function title(v: View) {
+  const en = v.lang === 'en';
+  const prompt = read(cards.T00,v.lang).split('\n')[1];
+  return `<section class="opening-note" aria-labelledby="game-title"><h1 id="game-title">Salinlahi</h1>
+    ${!v.ready ? `<span>${en ? 'Opening the room…' : 'Binubuksan ang silid…'}</span>` :
+      v.hasSave ? primary('begin',en ? 'Resume your visit' : 'Ituloy ang pagdalaw') : holdButton('pen',prompt)}</section>`;
+}
+const recordCards = [cards.T15,cards.T16,cards.T17,cards.T18,cards.T19,cards.T20,cards.T21,cards.T22];
+const recordSources = [
+  [['National Museum of the Philippines',memories[0].source]],
+  [['Epistolario Rizalino, III',memories[1].source]],
+  [['21 June 1892 · Ambeth Ocampo','https://ambethocampo.com/21-june-1892/']],
+  [['Intramuros Administration',fort.source],['National Parks Development Committee',fort.visitSource]],
+  [['Intramuros Administration',fort.source],['National Parks Development Committee',fort.visitSource]],
+  [['National Parks Development Committee',fort.visitSource],['Mi último adiós','https://www.gutenberg.org/ebooks/18600']],
+  [],[],
+];
+export function recordText(page: number,lang: Language) {
+  const text = read(recordCards[page],lang);
+  const end = text.indexOf('. '), rest = text.slice(end+2);
+  const credit = rest.search(/\s(?:Sources?|Mga sanggunian|Sanggunian):/i);
+  return {title:text.slice(0,end+1),body:credit<0 ? rest : rest.slice(0,credit),source:credit<0 ? '' : rest.slice(credit).trim()};
+}
+function summary(v: View) {
+  const en = v.lang === 'en', text = recordText(v.page,v.lang);
+  return `<article class="record-folio" aria-labelledby="folio-title" aria-live="polite"><div class="folio-line"><span>${esc(read(cards.T14,v.lang))}</span><i></i><span>${v.page+1} / 8</span></div>
+    <h1 id="folio-title">${esc(text.title)}</h1><p>${esc(text.body)}</p>
+    ${recordSources[v.page].length ? `<div class="folio-sources">${recordSources[v.page].map(([label,url]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(label)} ${icon('link')}</a>`).join('')}</div>` : ''}
+    <nav aria-label="${en ? 'Notebook' : 'Kuwaderno'}">${v.page>0 ? holdButton('bookLeft',en ? '↶ Left page' : '↶ Kaliwang pahina') : '<i></i>'}
+    ${holdButton('bookClose',en ? 'Cover' : 'Pabalat')}${v.page<7 ? holdButton('bookRight',en ? 'Right page ↷' : 'Kanang pahina ↷') : '<i></i>'}</nav>
+    </article>`;
+}
+function pauseMenu(v: View) {
+  const en = v.lang === 'en';
+  return `<section class="pause-shade"><div role="dialog" aria-modal="true" aria-labelledby="pause-title" class="pause-page">
+    <h1 id="pause-title">${en ? 'Paused' : 'Nakahinto'}</h1>
+    <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[.5,.8,1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
+    <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
+    <button type="button" data-action="pause" id="resume-pause">${en ? 'Resume' : 'Magpatuloy'} <kbd>Esc</kbd></button></div></section>`;
+}
+export class GameUI {
+  private root: HTMLElement;
+  private view: HTMLElement;
+  private header: HTMLElement;
+  private layer: HTMLElement;
+  private tip: HTMLElement;
+  private nodes = new Map<string, HTMLButtonElement>();
+  private headerKey = '';
+
+  constructor(root: HTMLElement, action: Action) {
+    this.root = root;
+    root.classList.add('game-interface');
+    root.style.setProperty('--print-grain', paperGrain());
+    root.innerHTML =
+      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div>';
+    this.view = root.querySelector('#game-view')!;
+    this.header = root.querySelector('#game-header')!;
+    this.layer = root.querySelector('#world-markers')!;
+    this.tip = root.querySelector('#marker-tip')!;
+    root.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
+      if (button && !button.disabled) action(button.dataset.action!);
+    });
+    root.addEventListener('change',(e) => { if (e.target instanceof HTMLSelectElement && e.target.id === 'hold-duration') action('holdTime',e.target.value); });
+    root.addEventListener('input', (e) => {
+      if (e.target instanceof HTMLInputElement && e.target.id === 'look-speed')
+        action('speed', e.target.value);
+    });
+  }
+
+  render(v: View) {
+    const en = v.lang === 'en';
+    const tr = (a: string, b: string) => (en ? a : b);
+    this.root.dataset.state = v.state;
+    this.root.dataset.paused = String(v.paused);
+    this.root.lang = v.lang === 'tl' ? 'fil' : 'en';
+    const headerKey = [v.lang, v.muted, v.captions,v.paused].join('/');
+    const focused = document.activeElement as HTMLElement | null;
+    const activeId = focused?.id;
+    const activeAction = focused?.dataset.action;
+    if (this.headerKey !== headerKey) {
+      this.headerKey = headerKey;
+      const cc = tr(
+        v.captions ? 'Hide subtitles' : 'Show subtitles',
+        v.captions ? 'Itago ang mga subtitle' : 'Ipakita ang mga subtitle'
+      );
+      const mute = tr(
+        v.muted ? 'Turn sound on' : 'Mute sound',
+        v.muted ? 'Buksan ang tunog' : 'Patayin ang tunog'
+      );
+      this.header.innerHTML = `<div class="exhibit-wordmark">${sun()}<div><strong>Salinlahi</strong></div></div><div class="exhibit-tools">
+        <button type="button" id="language" data-action="lang" class="language-toggle" aria-label="${tr('Switch to Filipino', 'Lumipat sa Ingles')} (L)"><span class="${en ? 'chosen' : ''}">EN</span><i>/</i><span class="${en ? '' : 'chosen'}">FIL</span></button>
+        <i class="control-rule"></i><button id="captions" class="utility-button ${v.captions ? '' : 'tool-off'}" data-action="captions" title="${cc} (C)" aria-label="${cc}" aria-pressed="${v.captions}">${icon('captions')}</button>
+        <button id="sound" class="utility-button" data-action="mute" title="${mute} (M)" aria-label="${mute}" aria-pressed="${!v.muted}">${icon(v.muted ? 'silent' : 'sound')}</button><button id="pause" type="button" class="utility-button" data-action="pause" aria-label="${tr('Pause','Huminto')} (P)" title="${tr('Pause','Huminto')} (P)"><span aria-hidden="true">Ⅱ</span></button></div>`;
+    }
+    if (v.paused) this.view.innerHTML = pauseMenu(v);
+    else if (v.state === 'TitleScreen') this.view.innerHTML = title(v);
+    else if (v.state === 'EducationalSummary') this.view.innerHTML = summary(v);
+    else if (v.state === 'MatchTransition') this.view.replaceChildren();
+    else {
+      const cell = v.state === 'HubExploration';
+      const arrival = v.state === 'FamilyVisit';
+      const evidence = v.evidenceTitle
+        ? `<aside class="evidence-leaf" aria-label="${tr('Object in hand', 'Bagay na hawak')}"><small>${esc(v.evidenceSource)}</small><h2>${esc(v.evidenceTitle)}</h2><p>${esc(v.evidenceText)}</p><button class="quiet-action" data-action="lower">${tr('Lower it', 'Ibaba')}${icon('arrow')}</button></aside>`
+        : '';
+      let navigation = '';
+      if (v.studyingStove && !v.evidenceTitle)
+        navigation = `<button class="quiet-action" data-action="wide">${icon('replay')}${tr('Back to the desk','Balik sa mesa')}</button>`;
+      else if (v.notebookReady && v.state === 'HubExploration')
+        navigation = holdButton('notebook',read(cards.T14,v.lang));
+      const controls = (cell || v.state === 'MemoryDiorama') && !v.evidenceTitle && !v.studyingStove
+        ? `<div class="mode-tools">${v.standing ? `<label class="look-speed">${tr('Look speed', 'Bilis ng lingon')}<input id="look-speed" type="range" min="0.45" max="1.55" step="0.05" value="${v.speed}"></label>` : ''}
+        <button class="mode-control" data-action="mode"><kbd>G</kbd>${v.standing ? tr('Take a seat', 'Umupo') : tr('Stand up', 'Tumayo')}</button></div>`
+        : '';
+      this.view.innerHTML = `<section class="chapter-view" aria-label="${esc(v.heading)}"><div class="chapter-intro"><div class="eyebrow"><i></i>${esc(v.place)}</div><h1>${esc(v.heading)}</h1><p>${passage(v.objective)}</p>${navigation}</div>
+        ${v.standing ? `<div id="reticle"><i></i><b></b></div>${v.locked ? '' : `<button class="capture-look" data-action="lock">${icon('mouse')}${tr('Capture mouse', 'Gamitin ang mouse')}</button>`}` : ''}
+        ${evidence}<div class="subtitle-dock"><div id="subtitle" aria-live="polite" aria-atomic="true" hidden><small></small><span></span></div></div>
+        <footer class="play-footer"><button class="voice-replay" data-action="listen" title="${tr('Replay the last voice line', 'Pakinggan muli ang huling sinabi')}">${icon('sound')}${tr('Listen again', 'Pakinggan muli')}</button>
+        <span class="input-hints">${arrival ? '' : v.standing ? '<kbd>WASD</kbd> ' + tr('Walk · Hold E to act', 'Maglakad · Diinan ang E') : icon('mouse') + ' ' + tr('Hold to act', 'Diinan para kumilos') + '<i></i><kbd>← →</kbd> ' + tr('Focus', 'Pumili') + ' <kbd>Space</kbd>'}</span>${controls}</footer>
+        <p class="idle-hint" hidden></p></section>`;
+    }
+    if (v.paused && !this.view.contains(document.activeElement)) this.view.querySelector<HTMLElement>('#resume-pause')?.focus({preventScroll:true});
+    else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
+    else if (activeAction)
+      this.view
+        .querySelector<HTMLElement>('[data-action="' + activeAction + '"]')
+        ?.focus({ preventScroll: true });
+    this.hint(v.hint);
+  }
+
+  caption(speaker: string, text: string) {
+    const box = this.view.querySelector<HTMLElement>('#subtitle');
+    if (!box) return;
+    box.hidden = !text;
+    box.querySelector('small')!.textContent = speaker;
+    box.querySelector('span')!.textContent = text;
+  }
+
+  hint(text: string) {
+    const hint = this.view.querySelector<HTMLElement>('.idle-hint');
+    if (hint) {
+      hint.hidden = !text;
+      hint.textContent = text;
+    }
+  }
+
+  markers(items: Marker[], focused: string | null, held: string | null, progress: number) {
+    for (const item of items) {
+      let node = this.nodes.get(item.key);
+      if (!node) {
+        node = document.createElement('button');
+        node.type = 'button';
+        node.dataset.marker = item.key;
+        node.innerHTML = '<span class="marker-ring"><i></i></span><span class="hold-arc"></span>';
+        this.layer.append(node);
+        this.nodes.set(item.key, node);
+      }
+      node.className =
+        'object-marker' +
+        (item.subtle ? ' discreet' : '') +
+        (focused === item.key ? ' focused' : '') +
+        (held === item.key ? ' holding' : '');
+      node.style.transform = 'translate3d(' + Math.round(item.x) + 'px,' + Math.round(item.y) + 'px,0)';
+      node.setAttribute('aria-label', item.label);
+      if (held === item.key) node.style.setProperty('--held', (progress * 360).toFixed(1) + 'deg');
+    }
+    for (const [key, node] of this.nodes)
+      if (!items.some((item) => item.key === key)) {
+        node.remove();
+        this.nodes.delete(key);
+      }
+    const item = items.find((item) => item.key === (held ?? focused));
+    this.tip.hidden = !item;
+    if (!item) return;
+    const label = this.tip.firstElementChild!,
+      detail = this.tip.lastElementChild!;
+    if (label.textContent !== item.label) label.textContent = item.label;
+    if (detail.textContent !== item.detail) detail.textContent = item.detail;
+    const half = this.tip.offsetWidth / 2 + 6;
+    const x = Math.max(half, Math.min(innerWidth - half, item.x));
+    const y = Math.max(10, item.y - this.tip.offsetHeight - 24);
+    this.tip.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translateX(-50%)';
+  }
+}

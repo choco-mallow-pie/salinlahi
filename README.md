@@ -1,0 +1,32 @@
+# Salinlahi · Ang Unang Pilipino
+
+A five-minute first-person history game about José Rizal. Begin in the death cell at Fort Santiago on the afternoon of 29 December 1896. A proof sheet takes you to Berlin, where a friend offers to pay the printer. A sealed envelope takes you to a clinic in Hong Kong, where Rizal must decide what to leave behind before sailing for Manila. The visit ends when his family carries the farewell out of the cell.
+
+## Play locally
+
+Use Node.js 22.12 or newer and a desktop browser with WebGL 2. From the project root run `npm ci` and `npm run dev`, then open the local address printed by Vite. `npm run build` creates the static site in `dist/`, and `npm run preview` serves that build. The models, images, typefaces and voice tracks ship with the game.
+
+Hold the mouse button on an object for 0.8 seconds to act. Release early to cancel. The arrow keys focus visible objects and holding Space activates the focused object. Drag the desk view to look around. Press G to stand or sit, use WASD to walk and hold E to act while looking at an object. The standing view has a look-speed adjustment.
+
+L switches English and Filipino, C toggles captions, and M toggles sound. P pauses. The pause menu offers 0.5, 0.8 or 1.2 second holds and a look-speed slider. In either memory, hold the proof or the envelope to return to Fort Santiago. Partly explored rooms, completed choices and heard dialogue persist in this browser after reloading.
+
+Set the pen down to begin. After examining the hidden evidence, look at either destination to hear Rizal weigh its cost. The Berlin drawer and Hong Kong bell each create a different afternoon that stays as you left it. Reopen the drawer or lift the ledger to undo it. In the cell, writing, folding, finding the stove’s hollow, tucking the poem, closing the lid and the handoff each have their own physical action. The family leaves before the notebook becomes available. Its eight pages turn at your pace.
+## Screenplay and design
+
+The team’s GDD v0.2 describes the broader Unity design. This browser edition counts Fort Santiago as one of its three scenes and uses two memories in either order. The player lifts covers, examines the evidence underneath, and uses it in a separate physical action. The closing words are written, folded and handed on in the cell.
+
+- [Game design document v0.2](<Docs/Salinlahi - GDD v0.2.md>)
+- [Screenplay prompt for Opus 5.5 Max](<Docs/Opus screenplay prompt.md>)
+- [Production screenplay and bilingual voice cues](<Docs/Salinlahi_Production_Screenplay.md>)
+- [Browser playtest and visual evidence](artifacts/final-evidence.md)
+
+## Historical material
+
+Rizal’s private voice, the family’s dialogue, the paper props and the arrangements of the rooms are dramatic reconstructions. The last visit compresses the afternoon. Historical accounts differ on which sister physically received the stove.
+
+- Máximo Viola and the printing of *Noli Me Tángere*. [National Museum of the Philippines](https://rizal.nationalmuseum.gov.ph/scholar/maximo-viola/)
+- Rizal’s June 1892 letters. [Epistolario rizalino, vol. III](https://www.cervantesvirtual.com/s3/BVMC_OBRAS/9ba/d25/afa/bed/46f/ebf/4b7/7ef/a68/3db/c2/mimes/9bad25af-abed-46fe-bf4b-77efa683dbc2.pdf)
+- The family visit, the alcohol stove and the poem. [Intramuros Administration](https://intramuros.gov.ph/mnr/) · [National Parks Development Committee](https://npdc.gov.ph/light-and-sound-complex/) · [Spanish poem](https://www.gutenberg.org/ebooks/18600)
+- The period views and portrait. [Berlin, Library of Congress](https://www.loc.gov/item/2002713620/) · [Hong Kong, John Thomson, Wellcome Collection](https://wellcomecollection.org/works/fyzgdx28) · [Portrait of José Rizal](https://commons.wikimedia.org/wiki/File:Jose_Rizal_full.jpg)
+- Rizal’s illustrated cover of the first edition of the Noli. [Public-domain scan](https://commons.wikimedia.org/wiki/File:Noli_Me_Tangere.jpg)
+- The Intramuros doorway uses a cropped view of Calle Nueva in 1899. [Library of Congress](https://www.loc.gov/item/2003690127/)
