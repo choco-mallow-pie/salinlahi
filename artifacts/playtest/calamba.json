@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "calamba",
+  "requestedState": "calamba",
+  "appliedState": "calamba",
+  "fsm": "MemoryDiorama",
+  "screenshotPath": "artifacts/playtest/calamba.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.4077667998224923,
+      "dominantColorShare": 0.3266875,
+      "edgeDensity": 0.091375,
+      "luminance": {
+        "p05": 5.423,
+        "p95": 216.93899999999996,
+        "contrast": 240.69099999999997
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 11080,
+    "calls": 30,
+    "triangles": 18663,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 205,
+    "textures": 58
+  },
+  "fps": 59.94904331318395,
+  "camera": [
+    500.07,
+    2.13,
+    2.47
+  ],
+  "room": 1,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

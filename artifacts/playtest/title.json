@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "title",
+  "requestedState": "title",
+  "appliedState": "title",
+  "fsm": "TitleScreen",
+  "screenshotPath": "artifacts/playtest/title.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.7803438464462764,
+      "dominantColorShare": 0.263875,
+      "edgeDensity": 0.1884375,
+      "luminance": {
+        "p05": 11.261,
+        "p95": 118.31899999999999,
+        "contrast": 241.25799999999998
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 32,
+    "calls": 79,
+    "triangles": 74179,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 204,
+    "textures": 57
+  },
+  "fps": 0,
+  "camera": [
+    0.03,
+    1.73,
+    2.73
+  ],
+  "room": 0,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

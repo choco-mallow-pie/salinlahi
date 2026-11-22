@@ -1,0 +1,11 @@
+# Salinlahi production notes
+
+The playable brief is to let someone enter a prison cell on the last night of Rizal’s life, decide what to do with four familiar objects, then put the farewell into another person’s keeping. The player can linger over a memory or act as soon as they understand the dilemma.
+
+- **Core loop.** Touch a physical object, examine two possible actions, carry out one and recover a stanza. A counterfactual costs five seconds of reflection. The historical action remains available. Each visited object becomes a dated reference.
+- **Encounter plan.** The seated view places the book on the trunk and three objects across the writing desk. First-person exploration uses the same meshes and actions. Calamba begins with a reading lesson, Berlin puts a book at risk, Dapitan asks who will teach a child, and the cell brings the question home to Trinidad. Order of discovery is free.
+- **Art direction.** A public-domain portrait serves as the title’s photographic plate. Gilt book tooling, an engraved moth, handwritten pages, joined timber, barred masonry, turned lamp parts and the open stove provide recognizable silhouettes. Oil light and moonlight meet on the floor. Each memory isolates its own work surface in fog.
+- **Historical text.** Rizal’s recollection, the Noli facsimile, museum accounts and the original poem are linked in the GDD. A passage can be read in Spanish with an original English or Tagalog gloss. The classroom, inner voice, echoes and thematic stanza pairings are authored for the game.
+- **Local assets.** The credential probe found no Tripo, Gemini or ElevenLabs key. All geometry, surface maps, post-processing and audio are made locally. The portrait and OFL fonts are bundled.
+- **Verification.** The release playtest uses real browser input, freezes only for photographs, and exercises all nine states, replay and both modes. The evidence manifest lists the expected photographs before the run.
+- **Completion.** The production build passed TypeScript, Vite, the full reading-paced Chrome playtest and the independent canvas inspector. All four echoes lasted five seconds. The verified route reached the historical record in 4 minutes 39 seconds. Captures, performance counters and remaining device coverage are in the [final evidence](final-evidence.md).

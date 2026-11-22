@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "fort-letter",
+  "requestedState": "fort-letter",
+  "appliedState": "fort-letter",
+  "fsm": "MemoryDiorama",
+  "screenshotPath": "artifacts/playtest/fort-letter.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.285096662234414,
+      "dominantColorShare": 0.314,
+      "edgeDensity": 0.0499375,
+      "luminance": {
+        "p05": 4.3500000000000005,
+        "p95": 118.82199999999999,
+        "contrast": 241.04999999999998
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 17858,
+    "calls": 41,
+    "triangles": 27727,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 206,
+    "textures": 59
+  },
+  "fps": 59.96102533353355,
+  "camera": [
+    2000.07,
+    2.13,
+    2.47
+  ],
+  "room": 4,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

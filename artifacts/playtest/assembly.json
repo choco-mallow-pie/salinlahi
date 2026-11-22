@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "assembly",
+  "requestedState": "assembly",
+  "appliedState": "assembly",
+  "fsm": "PoemAssembly",
+  "screenshotPath": "artifacts/playtest/assembly.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.202635802221917,
+      "dominantColorShare": 0.213,
+      "edgeDensity": 0.122625,
+      "luminance": {
+        "p05": 22.907999999999998,
+        "p95": 189.35999999999999,
+        "contrast": 221.112
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 27518,
+    "calls": 68,
+    "triangles": 73971,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 208,
+    "textures": 61
+  },
+  "fps": 40.41356548681484,
+  "camera": [
+    0.5086155451911443,
+    3.3993353719715143,
+    0.4862654785745368
+  ],
+  "room": 0,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

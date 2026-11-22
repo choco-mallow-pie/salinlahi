@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "burn-edge",
+  "requestedState": "burn-edge",
+  "appliedState": "burn-edge",
+  "fsm": "TransitionBurnIn",
+  "screenshotPath": "artifacts/playtest/burn-edge.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.7780429230655845,
+      "dominantColorShare": 0.384375,
+      "edgeDensity": 0.2055,
+      "luminance": {
+        "p05": 28.774,
+        "p95": 199.301,
+        "contrast": 217.44199999999998
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 794,
+    "calls": 64,
+    "triangles": 58061,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 204,
+    "textures": 57
+  },
+  "fps": 42.05509217074365,
+  "camera": [
+    0.09072430140950292,
+    1.6559466993239875,
+    1.6782491826251305
+  ],
+  "room": 0,
+  "phase": 0.5945945945945947,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

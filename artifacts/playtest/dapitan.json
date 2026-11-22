@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "dapitan",
+  "requestedState": "dapitan",
+  "appliedState": "dapitan",
+  "fsm": "MemoryDiorama",
+  "screenshotPath": "artifacts/playtest/dapitan.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.275224422339757,
+      "dominantColorShare": 0.3843125,
+      "edgeDensity": 0.06275,
+      "luminance": {
+        "p05": 6.365,
+        "p95": 162.428,
+        "contrast": 237.135
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 24548,
+    "calls": 22,
+    "triangles": 24073,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 207,
+    "textures": 60
+  },
+  "fps": 59.961025333533584,
+  "camera": [
+    1500.07,
+    2.13,
+    2.47
+  ],
+  "room": 3,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

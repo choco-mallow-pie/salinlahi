@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "runId": "2026-11-21T19-03-39-743Z",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "title",
+      "report": "artifacts/playtest/title.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cell-seated",
+      "report": "artifacts/playtest/cell-seated.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cell-first-person",
+      "report": "artifacts/playtest/cell-first-person.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "burn-edge",
+      "report": "artifacts/playtest/burn-edge.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "burn-peak",
+      "report": "artifacts/playtest/burn-peak.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "berlin",
+      "report": "artifacts/playtest/berlin.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "berlin-echo",
+      "report": "artifacts/playtest/berlin-echo.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "berlin-restored",
+      "report": "artifacts/playtest/berlin-restored.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "completed-hover",
+      "report": "artifacts/playtest/completed-hover.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "calamba",
+      "report": "artifacts/playtest/calamba.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "fort-letter",
+      "report": "artifacts/playtest/fort-letter.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "dapitan",
+      "report": "artifacts/playtest/dapitan.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "assembly",
+      "report": "artifacts/playtest/assembly.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "glance",
+      "report": "artifacts/playtest/glance.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "fold",
+      "report": "artifacts/playtest/fold.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "cocinilla",
+      "report": "artifacts/playtest/cocinilla.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "parting-clue",
+      "report": "artifacts/playtest/parting-clue.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "summary",
+      "report": "artifacts/playtest/summary.json"
+    }
+  ],
+  "artifacts": [
+    "artifacts/playtest/motion.png",
+    "artifacts/playtest/results.json"
+  ]
+}

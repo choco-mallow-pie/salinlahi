@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "berlin-echo",
+  "requestedState": "berlin-echo",
+  "appliedState": "berlin-echo",
+  "fsm": "WhatIfEcho",
+  "screenshotPath": "artifacts/playtest/berlin-echo.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.3884669459075716,
+      "dominantColorShare": 0.211875,
+      "edgeDensity": 0.042875,
+      "luminance": {
+        "p05": 25.944,
+        "p95": 166.54399999999998,
+        "contrast": 189.82599999999996
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 4724,
+    "calls": 32,
+    "triangles": 13127,
+    "points": 246,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 204,
+    "textures": 57
+  },
+  "fps": 60.174506067596106,
+  "camera": [
+    1000.07,
+    2.13,
+    2.47
+  ],
+  "room": 2,
+  "phase": 0,
+  "cold": 1,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

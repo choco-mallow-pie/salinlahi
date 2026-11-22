@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "cocinilla",
+  "requestedState": "cocinilla",
+  "appliedState": "cocinilla",
+  "fsm": "CocinillaClimax",
+  "screenshotPath": "artifacts/playtest/cocinilla.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 4.415262826648728,
+      "dominantColorShare": 0.1915,
+      "edgeDensity": 0.1673125,
+      "luminance": {
+        "p05": 21.269,
+        "p95": 193.232,
+        "contrast": 245.123
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 31108,
+    "calls": 50,
+    "triangles": 72493,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 209,
+    "textures": 62
+  },
+  "fps": 46.11837048424285,
+  "camera": [
+    2.074119802644263,
+    1.7879311410887522,
+    0.8897396202861384
+  ],
+  "room": 0,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

@@ -1,0 +1,92 @@
+{
+  "url": "http://127.0.0.1:4173/?qa=1",
+  "mode": "desktop",
+  "state": "HubExploration",
+  "requestedState": "HubExploration",
+  "appliedState": "HubExploration",
+  "runId": "release-desk",
+  "seed": null,
+  "screenshotPath": "C:\\Users\\acer\\Documents\\USLS 4th Year\\Rizal\\artifacts\\inspector\\desktop-HubExploration.png",
+  "gpu": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Intel)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 255,
+    "colorBuckets": 203,
+    "metrics": {
+      "colorBuckets": 253,
+      "colorEntropyBits": 5.19,
+      "edgeDensity": 0.325,
+      "luminance": {
+        "mean": 48.4,
+        "p5": 12.9,
+        "p95": 114.5,
+        "contrast": 101.6
+      },
+      "dominantColorShare": 0.204,
+      "nonBackgroundShare": 0.796
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 88,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 84631,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 204,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 57,
+          "limit": 60,
+          "ok": true
+        }
+      ],
+      "withinBudget": true
+    },
+    "diagnostics": {
+      "state": "HubExploration",
+      "renderer": {
+        "frame": 102,
+        "calls": 88,
+        "triangles": 84631,
+        "points": 150,
+        "lines": 0,
+        "geometries": 204,
+        "textures": 57
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

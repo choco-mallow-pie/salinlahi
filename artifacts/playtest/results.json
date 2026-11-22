@@ -1,0 +1,67 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "base": "http://127.0.0.1:4173/",
+  "paced": true,
+  "activePlaySeconds": 278.72069999999496,
+  "wallSeconds": 309.511,
+  "measuredEchoSeconds": [
+    {
+      "duration": 5.000000000000156,
+      "presented": 5.0042999999941955,
+      "frame": 0.016799999999995634
+    },
+    {
+      "duration": 5.000000000000156,
+      "presented": 5.003900000000144,
+      "frame": 0.01680000000000291
+    },
+    {
+      "duration": 5.000000000000796,
+      "presented": 5.003600000000773,
+      "frame": 0.016699999999982538
+    },
+    {
+      "duration": 5.000000000000739,
+      "presented": 5.003700000000748,
+      "frame": 0.016700000000011643
+    }
+  ],
+  "audioLevels": {
+    "audible": 0.003694870844780349,
+    "muted": 0
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "warnings": [],
+  "failedRequests": [],
+  "evidence": [
+    "Keyboard and click settings",
+    "A and B, drag/look, pointer lock, collision and E ray hit",
+    "All four counterfactuals rewound and disabled only their echo object",
+    "Nonchronological memory completion and permanent dated hover",
+    "Full five-line stanzas and reading glosses",
+    "Drag, click, keyboard assembly, glance and return",
+    "Manual stove placement, parting clue, bilingual record and clean replay",
+    "Direct historical choice on replay without an echo"
+  ],
+  "states": [
+    "title",
+    "cell-seated",
+    "cell-first-person",
+    "burn-edge",
+    "burn-peak",
+    "berlin",
+    "berlin-echo",
+    "berlin-restored",
+    "completed-hover",
+    "calamba",
+    "fort-letter",
+    "dapitan",
+    "assembly",
+    "glance",
+    "fold",
+    "cocinilla",
+    "parting-clue",
+    "summary"
+  ]
+}

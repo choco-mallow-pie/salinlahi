@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "cell-first-person",
+  "requestedState": "cell-first-person",
+  "appliedState": "cell-first-person",
+  "fsm": "HubExploration",
+  "screenshotPath": "artifacts/playtest/cell-first-person.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.657194653810786,
+      "dominantColorShare": 0.2859375,
+      "edgeDensity": 0.1766875,
+      "luminance": {
+        "p05": 13.138,
+        "p95": 123.85099999999998,
+        "contrast": 228.433
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 656,
+    "calls": 64,
+    "triangles": 58061,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 204,
+    "textures": 57
+  },
+  "fps": 42.07131087192792,
+  "camera": [
+    0.09072822533140154,
+    1.6559393951131363,
+    1.6781393125996165
+  ],
+  "room": 0,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}

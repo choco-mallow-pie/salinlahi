@@ -1,0 +1,50 @@
+{
+  "runId": "2026-11-21T19-03-39-743Z",
+  "mode": "desktop",
+  "state": "berlin",
+  "requestedState": "berlin",
+  "appliedState": "berlin",
+  "fsm": "MemoryDiorama",
+  "screenshotPath": "artifacts/playtest/berlin.png",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "colorEntropyBits": 3.854915669867775,
+      "dominantColorShare": 0.2934375,
+      "edgeDensity": 0.0630625,
+      "luminance": {
+        "p05": 4.933999999999999,
+        "p95": 177.076,
+        "contrast": 240.55599999999998
+      }
+    }
+  },
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "buffer": [
+    1440,
+    900
+  ],
+  "renderBudget": {
+    "frame": 4522,
+    "calls": 30,
+    "triangles": 12983,
+    "points": 150,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 204,
+    "textures": 57
+  },
+  "fps": 59.95203836930463,
+  "camera": [
+    1000.07,
+    2.13,
+    2.47
+  ],
+  "room": 2,
+  "phase": 0,
+  "cold": 0,
+  "language": "en",
+  "consoleErrors": [],
+  "pageErrors": []
+}
