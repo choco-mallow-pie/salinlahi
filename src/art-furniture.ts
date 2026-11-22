@@ -102,9 +102,8 @@ function bail(parent: T.Object3D, x: number, y: number, z: number, size = 1) {
   );
   return root;
 }
-function timberTop(parent: T.Object3D, w: number, d: number, h: number, role: Role) {
-  const n = 5,
-    spacing = d / n;
+function timberTop(parent: T.Object3D, w: number, d: number, h: number, role: Role, n = 5) {
+  const spacing = d / n;
   block(parent, w - 0.025, 0.041, d - 0.028, mat('ebony'), 0, h - 0.051, 0, 0.01);
   for (let k = 0; k < n; k++) {
     const plank = block(
@@ -170,7 +169,7 @@ export function writingTable(
     rod(root, [-w * 0.408, h * 0.28, -d * 0.35], [w * 0.408, h * 0.28, -d * 0.35], 0.032, reed, 13);
     return root;
   }
-  const role = variant === 'berlin' ? 'teak' : variant === 'home' ? 'teak' : 'walnut';
+  const role = variant === 'berlin' ? 'teak' : 'walnut';
   timberTop(root, w, d, h, role);
   const lx = w * 0.427,
     lz = d * 0.371;
@@ -508,7 +507,7 @@ function wallPanel(
   const shape = new T.Shape();
   shape.moveTo(-w / 2, 0);
   if (arch) {
-    const cx = -2.22,
+    const cx = 2.22,
       r = 0.74,
       sy = 1.71;
     shape.lineTo(cx - r, 0);
@@ -520,6 +519,15 @@ function wallPanel(
   shape.lineTo(w / 2, h);
   shape.lineTo(-w / 2, h);
   shape.closePath();
+  if (arch) {
+    const window = new T.Path();
+    window.moveTo(-2.53, 1.65);
+    window.lineTo(-2.53, 2.52);
+    window.lineTo(-1.37, 2.52);
+    window.lineTo(-1.37, 1.65);
+    window.closePath();
+    shape.holes.push(window);
+  }
   const geo = new T.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false, curveSegments: 32 });
   const uv = geo.getAttribute('uv'),
     p = geo.getAttribute('position'),
@@ -538,7 +546,7 @@ function wallPanel(
   solid.rotation.y = yaw;
 }
 function archTrim(parent: T.Object3D) {
-  const cx = -2.22,
+  const cx = 2.22,
     sy = 1.71,
     r = 0.74,
     z = -3.322,
@@ -595,6 +603,17 @@ function archTrim(parent: T.Object3D) {
   const gateZ = z - 0.17;
   const hinge = group(parent, cx - 0.71, 0, gateZ);
   const gate = group(hinge, -hinge.position.x, 0, -gateZ);
+  for (let i = 0; i < 8; i++) {
+    const x = cx + (i - 3.5) * 0.17;
+    block(gate, 0.167, 1.39, 0.059, mat('walnut'), x, 0.7, gateZ - 0.026, 0.004);
+    const height = sy + Math.sqrt(r * r - (x - cx) * (x - cx)) - 2.064;
+    block(gate, 0.167, height, 0.059, mat('walnut'), x, 2.064 + height * 0.5, gateZ - 0.026, 0.003);
+  }
+  for (const side of [-1, 1]) {
+    block(gate, 0.28, 0.68, 0.06, mat('walnut'), cx + side * 0.547, 1.724, gateZ - 0.026, 0.005);
+    block(gate, 0.044, 0.69, 0.067, iron, cx + side * 0.413, 1.724, gateZ + 0.016, 0.003);
+  }
+  for (const y of [1.392, 2.057]) block(gate, 0.86, 0.05, 0.065, iron, cx, y, gateZ + 0.016, 0.004);
   for (const s of [-1, 1])
     rod(gate, [cx + s * 0.699, 0.027, gateZ], [cx + s * 0.699, sy + 0.11, gateZ], 0.026, iron, 12);
   for (let i = -4; i <= 4; i++) {
@@ -669,7 +688,7 @@ function pitcher(parent: T.Object3D, x: number, y: number, z: number, scale: num
 function wallDetails(parent: T.Object3D) {
   // A peg rail and linen hang near the bed. The long folds add human scale
   // to the plainwashed back wall without turning the cell into a furnished room.
-  const x = 2.55,
+  const x = -3.03,
     y = 1.95,
     z = -3.31;
   block(parent, 0.86, 0.083, 0.058, mat('ebony'), x, y, z, 0.012);
@@ -754,10 +773,21 @@ export function cellShell(parent: T.Object3D) {
   wallPanel(parent, 8.2, 3.79, 0, 3.605, PI);
   wallPanel(parent, 7.24, 3.79, -4.265, 0, PI / 2);
   wallPanel(parent, 7.24, 3.79, 4.265, 0, -PI / 2);
-  const floor = mesh(parent, new T.BoxGeometry(8.4, 0.16, 7.5), mat('floor'), 0, -0.081, 0);
-  const uv = floor.geometry.getAttribute('uv'),
-    pos = floor.geometry.getAttribute('position');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + 1.5) / 3.17, (pos.getZ(i) + 0.55) / 2.65);
+  timberTop(parent, 8.4, 7.5, 0, 'walnut', 27);
+  const winX = -1.95,
+    winY = 2.085;
+  for (const side of [-1, 1]) {
+    block(parent, 0.144, 1.04, 0.3, mat('block'), winX + side * 0.645, winY, -3.43, 0.014);
+    block(parent, 1.42, 0.11, 0.37, mat('block'), winX, winY + side * 0.495, -3.4, 0.013);
+  }
+  for (let i = -2; i <= 2; i++)
+    rod(parent, [winX + i * 0.215, 1.65, -3.55], [winX + i * 0.215, 2.52, -3.55], 0.014, mat('iron'));
+  block(parent, 1.17, 0.028, 0.033, mat('iron'), winX, 2.096, -3.55, 0.004);
+  const daylight = mesh(parent, new T.PlaneGeometry(2.18, 1.64), courtyardWindow(), winX, 2.09, -4.1);
+  const glimpse = daylight.geometry.getAttribute('uv');
+  for (let k = 0; k < glimpse.count; k++)
+    glimpse.setXY(k, 0.38 + 0.6 * glimpse.getX(k), 0.32 + 0.63 * glimpse.getY(k));
+  daylight.castShadow = daylight.receiveShadow = false;
   const ceil = block(parent, 8.3, 0.17, 7.1, mat('wall'), 0, 3.8, 0);
   ceil.castShadow = false;
   for (const z of [-2.38, -0.78, 0.82, 2.41])
@@ -766,15 +796,29 @@ export function cellShell(parent: T.Object3D) {
     for (let k = 0; k < 10; k++) {
       block(parent, 0.086, 0.23, 0.678, mat('block'), x, 0.112, -3.1 + k * 0.69, 0.013);
     }
-  for (let k = 0; k < 12; k++) {
-    const x = -3.76 + k * 0.68;
-    if (Math.abs(x + 2.22) > 0.99) block(parent, 0.668, 0.233, 0.086, mat('block'), x, 0.113, -3.328, 0.012);
+  for (let row = 0; row < 5; row++) {
+    for (const [start, end] of [
+      [-4.08, 1.29],
+      [3.17, 4.08],
+    ]) {
+      let x = start,
+        k = 0;
+      while (x < end - 0.015) {
+        const w = Math.min(
+          end - x,
+          k === 0 && row % 2 === 1 ? 0.39 : 0.708 + 0.037 * Math.sin(k * 7 + row * 5)
+        );
+        block(parent, w - 0.009, 0.23, 0.073, mat('block'), x + w / 2, 0.117 + row * 0.235, -3.342, 0.007);
+        x += w;
+        k++;
+      }
+    }
   }
   const gate = archTrim(parent);
   wallDetails(parent);
   const bed = cot(parent);
-  bed.position.set(1.83, 0.007, -2.7);
+  bed.position.set(-1.73, 0.007, -2.7);
   bed.rotation.y = -0.045;
-  groundContact(parent, 1.82, 0.002, -2.66, 2.52, 1.12);
+  groundContact(parent, -1.73, 0.002, -2.66, 2.52, 1.12);
   return gate;
 }

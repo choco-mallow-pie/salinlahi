@@ -307,7 +307,7 @@ export function print(kind: Print) {
     if (kind === 'proof-back') {
       c.translate(w, 0);
       c.scale(-1, 1);
-      c.globalAlpha = 0.25;
+      c.globalAlpha = 0.34;
     }
     label(c, 'J. RIZAL', w / 2, 82, 25);
     label(c, 'NOLI ME TÁNGERE.', w / 2, 227, 45, serif, 'bold');
@@ -324,14 +324,14 @@ export function print(kind: Print) {
   } else if (kind === 'galley') {
     label(c, 'Capítulo primero', w / 2, 65, 34, script, 'italic');
     label(c, 'Una reunión', w / 2, 106, 27, script, 'italic');
-    for (let i = 0; i < 18; i++)
-      writingMarks(c, 48, 153 + i * 24, i % 6 === 5 ? 265 : 400, 14, 37 + i * 11);
+    for (let i = 0; i < 18; i++) writingMarks(c, 48, 153 + i * 24, i % 6 === 5 ? 265 : 400, 14, 37 + i * 11);
   } else if (kind === 'loan') {
     surround(c, '#847451', 14);
+    c.fillStyle = '#2d251d';
     label(c, 'KOSTEN-ANSCHLAG', w / 2, 67, 23);
     line(c, 130, 84, 382, 84, '#987e56', 1);
-    label(c, '2.000 ejemplares', w / 2, 171, 48);
-    c.fillStyle = '#696251';
+    label(c, '2.000 ejemplares', w / 2, 171, 46, serif, 'bold');
+    c.fillStyle = '#484338';
     label(c, 'Viola — préstamo', w / 2, 265, 48, script, 'italic');
   } else if (kind === 'marques') {
     c.fillStyle = '#bb9b5b';
@@ -358,7 +358,7 @@ export function print(kind: Print) {
     for (let i = 0; i < 5; i++) {
       const y = 94 + 42 * i;
       line(c, 48, y + 10, 461, y + 10, '#ab9978', 1);
-      label(c, (8 + i) + '.00', 66, y, 16, script);
+      label(c, 8 + i + '.00', 66, y, 16, script);
       if (i < 3) writingMarks(c, 132, y, 244 - i * 31, 16, 67 + i * 49);
     }
   } else if (kind === 'eyes') {
@@ -367,20 +367,30 @@ export function print(kind: Print) {
     line(c, 137, 538, 375, 538, '#973e32', 6);
   } else if (kind === 'farewell' || kind === 'unfinished') {
     const reverse = [
-      'Y cuando en noche oscura se envuelva el cementerio,', 'y solos sólo muertos queden velando allí,',
-      'no turbes su reposo, no turbes el misterio,', 'tal vez acordes oigas de cítara o salterio,',
+      'Y cuando en noche oscura se envuelva el cementerio,',
+      'y solos sólo muertos queden velando allí,',
+      'no turbes su reposo, no turbes el misterio,',
+      'tal vez acordes oigas de cítara o salterio,',
       'soy yo, querida Patria, yo que te canto a ti.',
-      'Y cuando ya mi tumba de todos olvidada', 'no tenga cruz ni piedra que marquen su lugar,',
-      'deja que la are el hombre, la esparza con la azada,', 'y mis cenizas, antes que vuelvan a la nada,',
+      'Y cuando ya mi tumba de todos olvidada',
+      'no tenga cruz ni piedra que marquen su lugar,',
+      'deja que la are el hombre, la esparza con la azada,',
+      'y mis cenizas, antes que vuelvan a la nada,',
       'el polvo de tu alfombra que vayan a formar.',
-      'Entonces nada importa me pongas en olvido,', 'tu atmósfera, tu espacio, tus valles cruzaré,',
-      'vibrante y limpia nota seré para tu oído,', 'aroma, luz, colores, rumor, canto, gemido,',
+      'Entonces nada importa me pongas en olvido,',
+      'tu atmósfera, tu espacio, tus valles cruzaré,',
+      'vibrante y limpia nota seré para tu oído,',
+      'aroma, luz, colores, rumor, canto, gemido,',
       'constante repitiendo la esencia de mi fe.',
-      'Mi patria idolatrada, dolor de mis dolores,', 'querida Filipinas, oye el postrer adiós.',
-      'Ahí te dejo todo, mis padres, mis amores.', 'Voy donde no hay esclavos, verdugos ni opresores,',
+      'Mi patria idolatrada, dolor de mis dolores,',
+      'querida Filipinas, oye el postrer adiós.',
+      'Ahí te dejo todo, mis padres, mis amores.',
+      'Voy donde no hay esclavos, verdugos ni opresores,',
       'donde la fe no mata, donde el que reina es Dios.',
-      'Adiós, padres y hermanos, trozos del alma mía,', 'amigos de la infancia en el perdido hogar,',
-      'dad gracias que descanso del fatigoso día;', 'adiós, dulce extranjera, mi amiga, mi alegría,',
+      'Adiós, padres y hermanos, trozos del alma mía,',
+      'amigos de la infancia en el perdido hogar,',
+      'dad gracias que descanso del fatigoso día;',
+      'adiós, dulce extranjera, mi amiga, mi alegría,',
     ];
     if (kind === 'farewell') reverse.push('¡Adiós, queridos seres, morir es descansar!');
     c.fillStyle = '#4e4032';
@@ -397,8 +407,17 @@ export function print(kind: Print) {
       label(c, 'Al Gobernador General', w * 0.5, h * 0.24, 35, script, 'italic');
       label(c, 'Hong Kong · 21 junio 1892', w * 0.48, h * 0.87, 22, script, 'italic');
     } else {
-      label(c, kind === 'public-seal' ? 'A los filipinos' : 'A mi familia', w * 0.51, 85, 44, script, 'italic');
-      label(c, 'Después de mi muerte', w * 0.5, h * 0.86, 26, serif, 'italic');
+      label(
+        c,
+        kind === 'public-seal' ? 'A los filipinos' : 'A mi familia',
+        w * 0.51,
+        85,
+        44,
+        script,
+        'italic'
+      );
+      label(c, 'Publíquense estas cartas', w * 0.5, h * 0.82, 21, serif, 'italic');
+      label(c, 'después de mi muerte.', w * 0.5, h * 0.92, 21, serif, 'italic');
     }
   } else if (kind === 'note' || kind.startsWith('slip')) {
     c.fillStyle = '#493a2b';
@@ -516,7 +535,7 @@ export function print(kind: Print) {
   if (kind === 'noli') {
     const fallback = m.map;
     // Rizal's cover is the one image players carry unchanged between two rooms.
-    new T.TextureLoader().load(import.meta.env.BASE_URL + 'scenery/noli-cover.jpg', engraving => {
+    new T.TextureLoader().load(import.meta.env.BASE_URL + 'scenery/noli-cover.jpg', (engraving) => {
       engraving.colorSpace = T.SRGBColorSpace;
       engraving.anisotropy = 4;
       m.map = engraving;
@@ -559,9 +578,18 @@ export function featherMaterial() {
   return m;
 }
 
+let courtyard: T.MeshBasicMaterial;
 export function courtyardWindow() {
+  if (courtyard) return courtyard;
   // Period view of the Intramuros parapet from Calle Nueva (1899, Library of Congress).
   const map = new T.TextureLoader().load(import.meta.env.BASE_URL + 'scenery/intramuros.webp');
   map.colorSpace = T.SRGBColorSpace;
-  return new T.MeshBasicMaterial({ name: 'Intramuros daylight', map, color: 0xffe3ac, fog: false, toneMapped: false });
+  courtyard = new T.MeshBasicMaterial({
+    name: 'Intramuros daylight',
+    map,
+    color: 0xffe3ac,
+    fog: false,
+    toneMapped: false,
+  });
+  return courtyard;
 }

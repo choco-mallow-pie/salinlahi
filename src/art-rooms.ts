@@ -67,7 +67,8 @@ function windowWall(parent: T.Group, harbour: boolean) {
   const weather = canvas(384, 256);
   const weatherInk = seeded(harbour ? 326 : 87);
   for (let i = 0; i < (harbour ? 215 : 950); i++) {
-    const x = weatherInk() * 384, y = weatherInk() * 256;
+    const x = weatherInk() * 384,
+      y = weatherInk() * 256;
     if (!harbour && Math.min(x, 384 - x) / 384 + Math.min(y, 256 - y) / 256 > 0.24 * weatherInk()) continue;
     weather.strokeStyle = harbour ? 'rgba(204,222,215,.24)' : 'rgba(231,238,235,.65)';
     weather.beginPath();
@@ -75,7 +76,11 @@ function windowWall(parent: T.Group, harbour: boolean) {
     weather.lineTo(x - (harbour ? 1.8 : 3) * weatherInk(), y + 1 + weatherInk() * (harbour ? 13 : 5));
     weather.stroke();
   }
-  const condensation = new T.MeshBasicMaterial({map: texture(weather.canvas), transparent: true, depthWrite: false});
+  const condensation = new T.MeshBasicMaterial({
+    map: texture(weather.canvas),
+    transparent: true,
+    depthWrite: false,
+  });
   const streaks = mesh(parent, new T.PlaneGeometry(width, height), condensation, left, y, z + 0.031);
   streaks.castShadow = streaks.receiveShadow = false;
   block(parent, 6.97, 0.085, 4.65, mat(harbour ? 'teak' : 'floor'), 0, -0.043, 0);
@@ -134,10 +139,26 @@ export function berlinInterior(room: T.Group) {
   const visitorsThings = group(chair);
   visitorsThings.name = 'Máximo’s hat and gloves';
   const felt = mat('ebony');
-  const hat = lathe(visitorsThings, [[0, 0], [0.2, 0], [0.201, 0.012], [0.139, 0.018],
-    [0.13, 0.083], [0.115, 0.119], [0.073, 0.12], [0.035, 0.112], [0, 0.112]], felt, -0.041, 0.553, -0.009);
+  const hatHook = group(visitorsThings, 0.203, 1.068, -0.143);
+  hatHook.rotation.x = 0.87;
+  hatHook.rotation.z = -0.21;
+  const hat = lathe(
+    hatHook,
+    [
+      [0, 0],
+      [0.2, 0],
+      [0.201, 0.012],
+      [0.139, 0.018],
+      [0.13, 0.083],
+      [0.115, 0.119],
+      [0.073, 0.12],
+      [0.035, 0.112],
+      [0, 0.112],
+    ],
+    felt
+  );
   hat.scale.z = 0.82;
-  loop(visitorsThings, 0.133, 0.007, mat('leather'), -0.041, 0.589, -0.009).scale.z = 0.82;
+  loop(hatHook, 0.133, 0.007, mat('leather'), 0, 0.036, 0).scale.z = 0.82;
   for (const side of [-1, 1]) {
     const glove = group(visitorsThings, side * 0.052, 1.145, -0.17);
     glove.rotation.set(-1.16, 0, side * 0.22);
@@ -146,14 +167,26 @@ export function berlinInterior(room: T.Group) {
       oval(glove, 0.012, 0.01, 0.05 - Math.abs(i - 1.5) * 0.008, mat('leather'), i * 0.02 - 0.03, 0, 0.068);
     oval(glove, 0.013, 0.012, 0.039, mat('leather'), -0.048, 0.002, 0.032).rotation.y = -0.45;
   }
-  block(room, 0.91, 0.043, 0.23, mat('walnut'), 1.72, 1.42, -1.73, 0.006);
+  const door = group(room, 1.73, 0, -1.835);
+  block(door, 0.97, 2.4, 0.075, walnut, 0, 1.2, 0, 0.012);
+  for (const xx of [-0.195, 0.195])
+    for (const [y, h] of [
+      [0.55, 0.76],
+      [1.65, 1.01],
+    ]) {
+      block(door, 0.345, h, 0.047, mat('teak'), xx, y, 0.042, 0.009);
+      block(door, 0.291, h - 0.052, 0.024, walnut, xx, y, 0.074, 0.006);
+    }
+  block(door, 0.058, 0.16, 0.025, mat('brass'), -0.371, 1.024, 0.074, 0.006);
+  oval(door, 0.026, 0.026, 0.026, mat('brass'), -0.371, 1.033, 0.102);
+  block(room, 0.91, 0.043, 0.23, mat('walnut'), -1.84, 1.42, -1.73, 0.006);
   for (let i = 0; i < 5; i++) {
     const size = 0.27 + (i % 3) * 0.03;
     const volume = book(room, size, 0.19, 0.045, i % 2 ? 'green' : 'oxblood', false);
-    volume.position.set(1.34 + i * 0.053, 1.423 + size / 2, -1.72);
+    volume.position.set(-2.14 + i * 0.053, 1.423 + size / 2, -1.72);
     volume.rotation.z = Math.PI / 2 - (i === 4 ? 0.15 : 0);
   }
-  const pot = inkBottle(room, 1.97, 1.445, -1.71);
+  const pot = inkBottle(room, -1.52, 1.445, -1.71);
   pot.scale.setScalar(0.78);
   return visitorsThings;
 }
@@ -165,17 +198,56 @@ export function clinicInterior(room: T.Group) {
   block(door, 0.78, 1.43, 0.012, mat('paper'), 0, 1.574, 0.033);
   const shadow = group(door, -0.035, 1.096, 0.049);
   shadow.name = 'Patient behind the glass';
-  const silhouette = new T.MeshStandardMaterial({color: 0x798980, roughness: 1});
+  const silhouette = new T.MeshStandardMaterial({ color: 0x51645c, roughness: 1 });
   oval(shadow, 0.087, 0.109, 0.008, silhouette, 0.002, 0.42, 0);
   oval(shadow, 0.16, 0.227, 0.01, silhouette, -0.022, 0.141, 0);
   oval(shadow, 0.114, 0.085, 0.008, silhouette, 0.036, -0.029, 0);
-  const frosted = new T.MeshBasicMaterial({color: 0xb6cac0, transparent: true, opacity: 0.45, depthWrite: false});
+  oval(shadow, 0.021, 0.018, 0.005, silhouette, 0.081, 0.419, 0.002);
+  const frosted = new T.MeshBasicMaterial({
+    color: 0xb6cac0,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+  });
   mesh(door, new T.PlaneGeometry(0.77, 1.43), frosted, 0, 1.574, 0.065);
   block(door, 0.84, 0.055, 0.055, mat('teak'), 0, 1.033, 0.078, 0.004);
   block(door, 0.03, 1.43, 0.055, mat('teak'), -0.135, 1.574, 0.077, 0.003);
   const handle = group(door, 0.37, 0.872, 0.094);
-  rod(handle, [0,0,0], [-0.089,0,0.01], 0.011, mat('brass'));
+  rod(handle, [0, 0, 0], [-0.089, 0, 0.01], 0.011, mat('brass'));
   block(door, 0.055, 0.131, 0.019, mat('brass'), 0.37, 0.858, 0.052, 0.006);
+  const clock = group(room, -0.986, 1.86, -1.78);
+  block(clock, 0.291, 0.411, 0.106, mat('walnut'), 0, -0.113, 0, 0.023);
+  oval(clock, 0.194, 0.195, 0.064, mat('walnut'), 0, 0.056, 0.007);
+  const dial = canvas(192);
+  dial.fillStyle = '#dedac9';
+  dial.beginPath();
+  dial.arc(96, 96, 90, 0, 2 * Math.PI);
+  dial.fill();
+  dial.textAlign = 'center';
+  dial.textBaseline = 'middle';
+  dial.font = 'bold 18px Georgia';
+  dial.fillStyle = '#3b392f';
+  for (let j = 1; j <= 12; j++) {
+    const angle = (j * Math.PI) / 6;
+    dial.fillText(String(j), 96 + Math.sin(angle) * 72, 96 - Math.cos(angle) * 72);
+  }
+  dial.lineWidth = 5;
+  dial.strokeStyle = '#393D35';
+  dial.beginPath();
+  dial.moveTo(64, 74);
+  dial.lineTo(96, 96);
+  dial.lineTo(144, 87);
+  dial.stroke();
+  mesh(
+    clock,
+    new T.PlaneGeometry(0.341, 0.341),
+    new T.MeshStandardMaterial({ map: texture(dial.canvas), transparent: true, roughness: 0.86 }),
+    0,
+    0.056,
+    0.076
+  );
+  rod(clock, [0, -0.107, 0.067], [0, -0.246, 0.067], 0.004, mat('brass'));
+  oval(clock, 0.033, 0.037, 0.007, mat('brass'), 0, -0.247, 0.067);
   block(room, 0.68, 0.87, 0.032, mat('teak'), 1.57, 1.8, -1.835, 0.012);
   const chart = mesh(room, new T.PlaneGeometry(0.625, 0.79), print('eyes'), 1.57, 1.8, -1.814);
   chart.castShadow = false;
@@ -226,7 +298,7 @@ export function clinicInterior(room: T.Group) {
       16
     );
   }
-  return {shadow, handle};
+  return { shadow, handle };
 }
 
 export function waitingFamily(parent: T.Group) {
@@ -419,11 +491,6 @@ export function printerTray(parent: T.Group) {
   block(tray, 0.64, 0.081, 0.029, mat('teak'), 0, 0.046, -0.266, 0.005);
   for (const x of [-0.205, 0.205]) block(tray, 0.202, 0.032, 0.026, mat('teak'), x, 0.028, 0.266, 0.005);
   face(tray, 0.59, 0.5, mat('oxblood'), 0, 0.024, 0);
-  for (let i = 0; i < 12; i++) {
-    const x = -0.24 + i * 0.043;
-    block(tray, 0.033, 0.022, 0.058, mat('pewter'), x, 0.037, -0.204, 0.002);
-    block(tray, 0.014 + (i % 3) * 0.004, 0.004, 0.024, mat('iron'), x, 0.049, -0.204);
-  }
   const label = face(tray, 0.201, 0.062, print('tray-label'), 0, 0.036, 0.205);
   label.rotation.z = -0.015;
   return tray;
@@ -434,9 +501,23 @@ export function dispatchCase(parent: T.Group) {
   const leather = mat('leather');
   block(c, 0.61, 0.07, 0.45, leather, 0, 0.037, 0, 0.023);
   block(c, 0.56, 0.011, 0.395, mat('green'), 0, 0.076, 0, 0.01);
+  const gusset = surfaceGeometry(40, 8, (u, v) => {
+    const angle = u * 2 * Math.PI,
+      cos = Math.cos(angle),
+      sin = Math.sin(angle);
+    const pleat = 1 + 0.036 * Math.sin(v * Math.PI * 3);
+    return [
+      Math.sign(cos) * Math.abs(cos) ** 0.3 * (0.287 - 0.012 * v) * pleat,
+      0.051 + 0.104 * v,
+      Math.sign(sin) * Math.abs(sin) ** 0.3 * (0.211 - 0.022 * v) * pleat,
+    ];
+  });
+  const lining = leather.clone();
+  lining.side = T.DoubleSide;
+  mesh(c, gusset, lining);
   const flap = group(c, 0, 0.075, -0.212);
   flap.name = 'dispatch flap';
-  block(flap, 0.6, 0.024, 0.385, leather, 0, 0, 0.19, 0.011);
+  block(flap, 0.6, 0.024, 0.419, leather, 0, 0, 0.201, 0.011);
   block(flap, 0.065, 0.016, 0.16, leather, 0, 0.02, 0.381, 0.005);
   block(flap, 0.077, 0.016, 0.046, mat('brass'), 0, 0.032, 0.411, 0.004);
   const tag = group(c, -0.152, 0.107, 0.239);
@@ -475,34 +556,100 @@ export function dispatchCase(parent: T.Group) {
 export function handBell(parent: T.Group) {
   const bell = group(parent);
   const brass = mat('brass');
-  lathe(bell, [[0,0.021],[0.079,0.009],[0.099,0.003],[0.109,0.007],[0.108,0.015],
-    [0.089,0.027],[0.07,0.05],[0.055,0.086],[0.044,0.119],[0.029,0.137],[0,0.143]], brass);
+  lathe(
+    bell,
+    [
+      [0, 0.021],
+      [0.079, 0.009],
+      [0.099, 0.003],
+      [0.109, 0.007],
+      [0.108, 0.015],
+      [0.089, 0.027],
+      [0.07, 0.05],
+      [0.055, 0.086],
+      [0.044, 0.119],
+      [0.029, 0.137],
+      [0, 0.143],
+    ],
+    brass
+  );
   loop(bell, 0.105, 0.0032, mat('gilt'), 0, 0.012, 0);
   loop(bell, 0.059, 0.0023, mat('gilt'), 0, 0.078, 0);
-  lathe(bell, [[0,0.133],[0.032,0.136],[0.029,0.154],[0.017,0.165],[0.016,0.177],
-    [0.024,0.211],[0.022,0.243],[0.034,0.259],[0.031,0.275],[0.013,0.283],[0,0.282]], mat('walnut'));
+  lathe(
+    bell,
+    [
+      [0, 0.133],
+      [0.032, 0.136],
+      [0.029, 0.154],
+      [0.017, 0.165],
+      [0.016, 0.177],
+      [0.024, 0.211],
+      [0.022, 0.243],
+      [0.034, 0.259],
+      [0.031, 0.275],
+      [0.013, 0.283],
+      [0, 0.282],
+    ],
+    mat('walnut')
+  );
   oval(bell, 0.019, 0.024, 0.019, mat('iron'), 0, 0.023, 0);
   return bell;
 }
 
 export function supper(parent: T.Group, covered: boolean) {
-  const root = group(parent), tin = mat('pewter');
-  lathe(root, [[0,0.006],[0.121,0.006],[0.161,0.011],[0.198,0.033],[0.203,0.039],
-    [0.199,0.043],[0.161,0.027],[0.117,0.016],[0,0.016]], tin);
+  const root = group(parent),
+    tin = mat('pewter');
+  lathe(
+    root,
+    [
+      [0, 0.006],
+      [0.121, 0.006],
+      [0.161, 0.011],
+      [0.198, 0.033],
+      [0.203, 0.039],
+      [0.199, 0.043],
+      [0.161, 0.027],
+      [0.117, 0.016],
+      [0, 0.016],
+    ],
+    tin
+  );
   if (covered) {
-    lathe(root, [[0,0.041],[0.19,0.041],[0.177,0.054],[0.136,0.086],[0.077,0.106],[0,0.111]], tin);
+    lathe(
+      root,
+      [
+        [0, 0.041],
+        [0.19, 0.041],
+        [0.177, 0.054],
+        [0.136, 0.086],
+        [0.077, 0.106],
+        [0, 0.111],
+      ],
+      tin
+    );
     oval(root, 0.025, 0.018, 0.025, mat('ebony'), 0, 0.118, 0);
     const spoon = group(root, 0.238, 0.014, 0.024);
     spoon.rotation.y = 0.21;
     oval(spoon, 0.027, 0.009, 0.043, tin, 0, 0, -0.106);
-    rod(spoon,[0,0,-0.084],[0.003,0.004,0.094],0.0065,tin);
-    oval(spoon,0.014,0.003,0.027,tin,0.003,0.004,0.107);
+    rod(spoon, [0, 0, -0.084], [0.003, 0.004, 0.094], 0.0065, tin);
+    oval(spoon, 0.014, 0.003, 0.027, tin, 0.003, 0.004, 0.107);
   } else {
     const bread = oval(root, 0.123, 0.054, 0.076, mat('rope'), 0.004, 0.058, -0.006);
     bread.rotation.y = 0.22;
-    const cup = group(root,-0.229,0,-0.03);
-    lathe(cup, [[0,0],[0.038,0],[0.056,0.12],[0.059,0.128],[0.052,0.127],
-      [0.034,0.016],[0,0.016]], mat('linen'));
+    const cup = group(root, -0.229, 0, -0.03);
+    lathe(
+      cup,
+      [
+        [0, 0],
+        [0.038, 0],
+        [0.056, 0.12],
+        [0.059, 0.128],
+        [0.052, 0.127],
+        [0.034, 0.016],
+        [0, 0.016],
+      ],
+      mat('linen')
+    );
     const handle = loop(cup, 0.031, 0.005, mat('linen'), -0.059, 0.077, 0);
     handle.rotation.x = 0;
     handle.scale.x = 0.73;
@@ -511,9 +658,13 @@ export function supper(parent: T.Group, covered: boolean) {
 }
 
 export function deskNotebook(parent: T.Group) {
-  const book = group(parent), spine = group(book, -0.154, 0.036, 0);
-  const left = group(spine), right = group(book), cover = group(book);
-  const w = 0.314, d = 0.439;
+  const book = group(parent),
+    spine = group(book, -0.154, 0.036, 0);
+  const left = group(spine),
+    right = group(book),
+    cover = group(book);
+  const w = 0.314,
+    d = 0.439;
   block(book, w, 0.029, d, mat('paper'), 0, 0.019, 0, 0.0025);
   block(cover, w + 0.019, 0.009, d + 0.018, mat('oxblood'), 0, 0.006, 0, 0.003);
   // The cover protrudes below both leaves and can be held without catching a page.
@@ -522,44 +673,52 @@ export function deskNotebook(parent: T.Group) {
   face(spine, 0.194, 0.195, print('notebook'), 0.154, 0.009, -0.066);
   const leftFace = face(left, w, d, print('blank'), 0.154, -0.005, 0);
   leftFace.rotation.x = Math.PI / 2;
+  leftFace.rotation.z = Math.PI;
   const rightFace = face(right, w, d, print('blank'), 0, 0.0345, 0);
   const tie = group(book);
   block(tie, 0.031, 0.0035, d + 0.015, mat('linen'), 0.103, 0.048, 0, 0.001);
-  for (const side of [-1,1]) {
-    const looped = loop(tie,0.033,0.003,mat('linen'),0.103+side*0.025,0.052,0.043);
+  for (const side of [-1, 1]) {
+    const looped = loop(tie, 0.033, 0.003, mat('linen'), 0.103 + side * 0.025, 0.052, 0.043);
     looped.scale.z = 0.52;
     looped.rotation.z = side * -0.27;
   }
-  const page = canvas(512,672);
-  const leaf = new T.MeshStandardMaterial({map: texture(page.canvas), roughness: .94, side: T.DoubleSide});
+  const page = canvas(512, 672);
+  const leaf = new T.MeshStandardMaterial({ map: texture(page.canvas), roughness: 0.94, side: T.DoubleSide });
   rightFace.material = leaf;
   let previous = '';
   function inscribe(index: number, title: string, body: string, source: string) {
     const content = [index, title, body, source].join('\n');
     if (content === previous) return;
     previous = content;
+    // The reconstruction uses a loose title proof. The historical first-edition
+    // cover can be consulted here, across from the Berlin record.
+    leftFace.material = print(index === 0 ? 'noli' : 'blank');
     page.fillStyle = '#e9d9b9';
-    page.fillRect(0,0,512,672);
+    page.fillRect(0, 0, 512, 672);
     page.fillStyle = '#514132';
-    page.strokeStyle = '#ad9878'; page.strokeRect(27.5, 29.5, 457, 613);
+    page.strokeStyle = '#ad9878';
+    page.strokeRect(27.5, 29.5, 457, 613);
     const paragraph = (text: string, y: number, font: string, leading: number) => {
       page.font = font;
       let row = '';
       for (const word of text.split(/\s+/)) {
         const next = row ? row + ' ' + word : word;
         if (row && page.measureText(next).width > 411) {
-          page.fillText(row,50,y); y += leading; row = word;
+          page.fillText(row, 50, y);
+          y += leading;
+          row = word;
         } else row = next;
       }
-      page.fillText(row,50,y);
+      page.fillText(row, 50, y);
       return y + leading;
     };
     let y = paragraph(title, 93, 'bold 28px Georgia', 36) + 33;
     y = paragraph(body, y, '25px Georgia', 36) + 30;
     paragraph(source, y, 'italic 19px Georgia', 27);
-    page.font = '18px Georgia'; page.fillText(String(index + 1), 248, 617);
+    page.font = '18px Georgia';
+    page.fillText(String(index + 1), 248, 617);
     leaf.map!.needsUpdate = true;
   }
   inscribe(0, 'Cuaderno', '', '');
-  return {book, spine, tie, left, right, cover, inscribe};
+  return { book, spine, tie, left, right, cover, inscribe };
 }

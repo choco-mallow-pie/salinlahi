@@ -927,7 +927,7 @@ export function stoveProp(parent: T.Object3D) {
     [
       [0, 0.109],
       [0.108, 0.109],
-      [0.120, 0.118],
+      [0.12, 0.118],
       [0.125, 0.15],
       [0.124, 0.173],
     ],
@@ -938,6 +938,13 @@ export function stoveProp(parent: T.Object3D) {
     40
   );
   loop(hollow, 0.088, 0.0022, brass, 0, 0.111, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3 + 0.5) * 2 * PI,
+      support = group(root, 0.162 * Math.sin(a), 0.216, 0.162 * Math.cos(a));
+    support.rotation.y = a;
+    block(support, 0.027, 0.059, 0.014, iron, 0, 0.027, 0.002, 0.003);
+    block(support, 0.029, 0.012, 0.034, iron, 0, 0.052, -0.005, 0.003);
+  }
   for (let i = 0; i < 28; i++) {
     const a = (i * PI) / 14;
     const slot = oval(root, 0.0063, 0.0135, 0.0019, iron, 0.154 * Math.sin(a), 0.195, 0.154 * Math.cos(a));

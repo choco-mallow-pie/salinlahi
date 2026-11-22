@@ -3,16 +3,7 @@ import { bake, block, face, group, loop, oval, rod, tube, vec } from './art-geom
 import { cellShell, groundContact, runner, trunk, writingTable } from './art-furniture';
 import { mat } from './art-materials';
 import { print } from './art-print';
-import {
-  book,
-  dipPen,
-  inkBottle,
-  letter,
-  oilLamp,
-  pageStack,
-  sheet,
-  stoveProp,
-} from './art-props';
+import { book, dipPen, inkBottle, letter, oilLamp, pageStack, sheet, stoveProp } from './art-props';
 import {
   berlinInterior,
   carryingHands,
@@ -45,6 +36,7 @@ export type WorldArt = {
   anchors: {
     center: T.Vector3;
     arch: T.Vector3;
+    receive: T.Vector3;
     desk: T.Vector3;
     stove: T.Vector3;
     seat: T.Vector3;
@@ -121,21 +113,50 @@ function clinicBookings(parent: T.Group) {
 }
 
 function writingHands(parent: T.Group) {
-  const hands = group(parent), skin = new T.MeshStandardMaterial({color: 0x9d6950, roughness: 0.87});
-  for (const side of [-1,1]) {
-    const arm = group(hands, side < 0 ? 0.255 : 0.813, side < 0 ? 1.035 : 1.118, .415);
+  const hands = group(parent),
+    skin = new T.MeshStandardMaterial({ color: 0x9d6950, roughness: 0.87 });
+  for (const side of [-1, 1]) {
+    const arm = group(hands, side < 0 ? 0.255 : 0.813, side < 0 ? 1.035 : 1.118, 0.415);
     const cuff = mat('linen');
-    rod(arm,[side*0.27,-0.14,0.48],[side*0.04,0,0.104],0.06,mat('blueCloth'),18,0.085);
-    rod(arm,[side*0.066,-0.015,0.145],[side*0.029,0.005,0.083],0.047,cuff,18,0.059);
-    const palm = oval(arm,0.055,0.025,0.074,skin,0,0,0.037);
-    palm.rotation.z = side * -0.23;
-    for(let n=0;n<4;n++) {
-      const x=(n-1.5)*0.025, grip=side>0 ? 0.027 : 0;
-      tube(arm,[[x,0,-0.006],[x-side*0.009,0.005+grip,-0.052],
-        [x-side*0.017,-0.002+grip*0.4,-0.094+Math.abs(n-1.5)*0.009],
-        [x-side*0.024,-0.009-grip*0.4,-0.098+Math.abs(n-1.5)*0.009]],0.0095,skin,8);
+    const sleeve = mat('blueCloth');
+    rod(arm, [side * 0.61, -0.28, 0.98], [side * 0.155, -0.055, 0.28], 0.072, sleeve, 18, 0.106);
+    rod(arm, [side * 0.159, -0.058, 0.288], [side * 0.04, 0, 0.104], 0.058, sleeve, 18, 0.073);
+    for (const [dx, dy, dz] of [
+      [0.069, -0.005, 0.151],
+      [0.144, -0.049, 0.262],
+    ]) {
+      const crease = oval(arm, 0.061, 0.041, 0.018, sleeve, side * dx, dy, dz);
+      crease.rotation.set(-0.48, side * 0.44, side * 0.21);
     }
-    tube(arm,[[-side*0.033,0.007,0.052],[-side*0.058,0.025,0.018],[-side*0.059,0.012,-0.033]],0.013,skin);
+    rod(arm, [side * 0.066, -0.015, 0.145], [side * 0.029, 0.005, 0.083], 0.047, cuff, 18, 0.059);
+    const palm = oval(arm, 0.055, 0.025, 0.074, skin, 0, 0, 0.037);
+    palm.rotation.z = side * -0.23;
+    for (let n = 0; n < 4; n++) {
+      const x = (n - 1.5) * 0.025,
+        grip = side > 0 ? 0.027 : 0;
+      tube(
+        arm,
+        [
+          [x, 0, -0.006],
+          [x - side * 0.009, 0.005 + grip, -0.052],
+          [x - side * 0.017, -0.002 + grip * 0.4, -0.094 + Math.abs(n - 1.5) * 0.009],
+          [x - side * 0.024, -0.009 - grip * 0.4, -0.098 + Math.abs(n - 1.5) * 0.009],
+        ],
+        0.0095,
+        skin,
+        8
+      );
+    }
+    tube(
+      arm,
+      [
+        [-side * 0.033, 0.007, 0.052],
+        [-side * 0.058, 0.025, 0.018],
+        [-side * 0.059, 0.012, -0.033],
+      ],
+      0.013,
+      skin
+    );
   }
   return hands;
 }
@@ -172,15 +193,15 @@ export function buildWorld(scene: T.Scene): WorldArt {
   const pen = dipPen(fort);
   pen.name = 'Steel-nib pen';
   const rest = group(fort, 0.992, 0.983, 0.151);
-  rest.rotation.y = 1.10;
-  block(rest,0.172,0.014,0.081,mat('walnut'),0,0.009,0,0.007);
-  for(const side of [-1,1]) {
-    rod(rest,[side*0.058,0.015,-0.031],[side*0.058,0.035,-0.015],0.004,mat('brass'));
-    rod(rest,[side*0.058,0.035,0.016],[side*0.058,0.015,0.032],0.004,mat('brass'));
+  rest.rotation.y = 1.1;
+  block(rest, 0.172, 0.014, 0.081, mat('walnut'), 0, 0.009, 0, 0.007);
+  for (const side of [-1, 1]) {
+    rod(rest, [side * 0.058, 0.015, -0.031], [side * 0.058, 0.035, -0.015], 0.004, mat('brass'));
+    rod(rest, [side * 0.058, 0.035, 0.016], [side * 0.058, 0.015, 0.032], 0.004, mat('brass'));
   }
   const hands = writingHands(fort);
   const record = deskNotebook(fort);
-  record.book.position.set(0.58,0.986,-0.48);
+  record.book.position.set(0.58, 0.986, -0.48);
   record.book.name = 'Tied notebook';
   bake(hub[1]);
 
@@ -195,20 +216,28 @@ export function buildWorld(scene: T.Scene): WorldArt {
   stove.rotation.y = -0.12;
   const lid = stove.getObjectByName('hinged lid')!;
   const hollow = stove.getObjectByName('inner well') as T.Group;
-  const plate = supper(fort,true);
-  plate.position.set(1.64,0.983,-0.49);
+  const plate = supper(fort, true);
+  plate.position.set(1.64, 0.983, -0.49);
   plate.rotation.y = -0.05;
   groundContact(fort, 1.96, 0.982, -0.15, 0.44, 0.43);
   const stoveRing = mat('linen').clone();
   stoveRing.color.setHex(0xb6a486);
-  loop(fort,0.151,0.005,stoveRing,stoveStart.x,0.983,stoveStart.z);
-  const folded = block(stove,0.12,0.009,0.089,mat('paper'),0.004,0.123,0.007,0.002);
-  folded.rotation.set(0.08,0.27,0.045);
+  loop(fort, 0.151, 0.005, stoveRing, stoveStart.x, 0.983, stoveStart.z);
+  const folded = block(stove, 0.12, 0.009, 0.089, mat('paper'), 0.004, 0.123, 0.007, 0.002);
+  folded.rotation.set(0.08, 0.27, 0.045);
   const paper = group(fort, 0.52, 1.002, 0.31);
   paper.name = 'The untitled farewell';
   paper.rotation.y = 0.08;
   sheet(paper, 'unfinished', 0.339, 0.488, 0, 0.001, 0, 0.005);
   const writing = sheet(paper, 'farewell', 0.339, 0.488, 0, 0.0023, 0, 0.005);
+  // Reveal the completed sheet in the same direction as the nib. The earlier
+  // lines on the draft and the completed texture occupy precisely the same place.
+  const triangles = writing.geometry.index!,
+    columns: number[] = [];
+  for (let x = 0; x < 22; x++)
+    for (let z = 0; z < 22; z++)
+      for (let k = 0; k < 6; k++) columns.push(triangles.getX((z * 22 + x) * 6 + k));
+  writing.geometry.setIndex(columns);
   const family = waitingFamily(fort);
   family.name = 'The family at the doorway';
   const receivingArms = ['left receiving arm', 'right receiving arm'].map((n) => family.getObjectByName(n)!);
@@ -222,12 +251,12 @@ export function buildWorld(scene: T.Scene): WorldArt {
   bake(lid);
   bake(hollow);
   bake(stove, [lid, hollow, folded]);
-  bake(lamp.root,[lamp.fire]);
+  bake(lamp.root, [lamp.fire]);
   bake(pen);
-  hands.children.forEach(hand=>bake(hand));
-  bake(record.spine,[record.left]);
+  hands.children.forEach((hand) => bake(hand));
+  bake(record.spine, [record.left]);
   bake(record.tie);
-  bake(record.book,[record.spine,record.right,record.cover,record.tie]);
+  bake(record.book, [record.spine, record.right, record.cover, record.tie]);
   bake(fort, [...hub, paper, pen, hands, record.book, stove, family, carrying, gate, lamp.root]);
 
   const twins = hub.map((o, i) => {
@@ -241,22 +270,32 @@ export function buildWorld(scene: T.Scene): WorldArt {
 
   // Berlin's raised type tray and Hong Kong's open shutters read before the captions.
   const guests = berlinInterior(berlin);
-  const {shadow: patient, handle: clinicHandle} = clinicInterior(hongKong);
+  const { shadow: patient, handle: clinicHandle } = clinicInterior(hongKong);
   writingTable(berlin, 2.91, 1.59, 1, 'berlin');
   writingTable(hongKong, 2.91, 1.59, 1, 'home');
-  block(berlin,2.66,0.006,1.43,mat('green'),0,1.003,0,0.003);
-  const meal = supper(berlin,false);
-  meal.position.set(0.86,1.009,-0.51);
+  block(berlin, 2.66, 0.006, 1.43, mat('green'), 0, 1.003, 0, 0.003);
+  const meal = supper(berlin, false);
+  meal.position.set(0.86, 1.009, -0.51);
   meal.scale.setScalar(0.86);
   runner(hongKong, 1.61, 1.04, -0.12, 1.001, 0.16, 'blotter');
   const flames = [{ room: 0, mesh: lamp.fire }];
-  const manuscript = pageStack(berlin,0.481,0.49,0.025,1.008,0.125,'galley',0.073);
+  const manuscript = pageStack(berlin, 0.481, 0.49, 0.025, 1.008, 0.125, 'galley', 0.073);
   manuscript.name = 'The handwritten manuscript';
-  for (const side of [-1,1])
-    tube(manuscript,[[side*0.11,0.001,0.238],[side*0.162,0.002,0.287],
-      [side*0.225,0.002,0.277],[side*0.25,0.001,0.32]],0.0045,mat('oxblood'),12);
+  for (const side of [-1, 1])
+    tube(
+      manuscript,
+      [
+        [side * 0.11, 0.001, 0.238],
+        [side * 0.162, 0.002, 0.287],
+        [side * 0.225, 0.002, 0.277],
+        [side * 0.25, 0.001, 0.32],
+      ],
+      0.0045,
+      mat('oxblood'),
+      12
+    );
   const proof = group(berlin);
-  const loosePage = sheet(proof,'galley',0.505,0.526,0,0.001,0,0.008);
+  const loosePage = sheet(proof, 'galley', 0.505, 0.526, 0, 0.001, 0, 0.008);
   proof.name = 'Loose top sheet of the manuscript';
   const loan = group(berlin, 0, 1.085, 0.13);
   loan.name = 'Viola’s printer’s loan';
@@ -265,23 +304,24 @@ export function buildWorld(scene: T.Scene): WorldArt {
   drawer.name = 'Manuscript drawer';
   drawer.position.set(0.37, 0.789, 0.634);
   drawer.scale.set(1.04, 0.89, 0.88);
-  const edges = block(drawerFront, 0.451, 0.028, 0.06, mat('paper'),0,0.192,0.01,0.002);
+  const edges = block(drawerFront, 0.451, 0.028, 0.06, mat('paper'), 0, 0.192, 0.01, 0.002);
   const curled = twins[0].getObjectByName('Title-page proof') as T.Mesh;
   const homeProof = hub[0].getObjectByName('Title-page proof') as T.Mesh;
   const tray = printerTray(berlin);
   tray.name = 'Printer’s tray';
   tray.position.set(0.86, 1.004, 0.15);
   tray.rotation.y = -0.06;
+  tray.scale.z = 1.23;
 
   const ledger = group(hongKong);
-  block(ledger,0.575,0.011,0.55,mat('green'),0,0.005,0,0.004);
-  block(ledger,0.552,0.036,0.53,mat('paper'),0,0.027,0,0.005);
-  face(ledger,0.532,0.504,print('appointment'),0,0.0456,0);
-  const ledgerHinge=group(ledger,-0.282,0.049,0);
-  block(ledgerHinge,0.575,0.012,0.552,mat('green'),0.282,0,0,0.004);
-  face(ledgerHinge,0.506,0.488,print('ledger'),0.283,0.0066,0);
-  const inside = face(ledgerHinge,0.549,0.523,print('appointment'),0.282,-0.0066,0);
-  inside.rotation.x = Math.PI/2;
+  block(ledger, 0.575, 0.011, 0.55, mat('green'), 0, 0.005, 0, 0.004);
+  block(ledger, 0.552, 0.036, 0.53, mat('paper'), 0, 0.027, 0, 0.005);
+  face(ledger, 0.532, 0.504, print('appointment'), 0, 0.0456, 0);
+  const ledgerHinge = group(ledger, -0.282, 0.049, 0);
+  block(ledgerHinge, 0.575, 0.012, 0.552, mat('green'), 0.282, 0, 0, 0.004);
+  face(ledgerHinge, 0.506, 0.488, print('ledger'), 0.283, 0.0066, 0);
+  const inside = face(ledgerHinge, 0.549, 0.523, print('appointment'), 0.282, -0.0066, 0);
+  inside.rotation.x = Math.PI / 2;
   ledger.name = 'Clinic ledger';
   ledger.position.set(0, 1.064, 0.125);
   const packet = group(hongKong, 0, 1.003, 0.13);
@@ -299,15 +339,29 @@ export function buildWorld(scene: T.Scene): WorldArt {
   trialLenses.rotation.y = -0.1;
   const bell = handBell(hongKong);
   bell.name = 'Brass handbell';
-  const lunch = group(hongKong,-1.14,1.005,-0.28);
-  const tin = block(lunch,0.285,0.128,0.19,mat('linen'),0,0.066,0,0.035);
+  const lunch = group(hongKong, -1.14, 1.005, -0.28);
+  const tin = block(lunch, 0.285, 0.128, 0.19, mat('linen'), 0, 0.066, 0, 0.035);
   tin.rotation.y = 0.075;
-  for(const side of [-1,1])
-    tube(lunch,[[side*0.118,0.131,-0.063],[side*0.068,0.141,-0.017],[0,0.151,0.008],
-      [side*0.042,0.167,0.029],[side*0.047,0.157,0.007]],0.008,mat('rope'),12);
+  for (const side of [-1, 1])
+    tube(
+      lunch,
+      [
+        [side * 0.118, 0.131, -0.063],
+        [side * 0.068, 0.141, -0.017],
+        [0, 0.151, 0.008],
+        [side * 0.042, 0.167, 0.029],
+        [side * 0.047, 0.157, 0.007],
+      ],
+      0.008,
+      mat('rope'),
+      12
+    );
   const linen = group(packet);
-  for (const [w,d] of [[0.033,0.231],[0.367,0.025]])
-    block(linen,w,0.003,d,mat('linen'),0,0.039,0,0.001);
+  for (const [w, d] of [
+    [0.033, 0.231],
+    [0.367, 0.025],
+  ])
+    block(linen, w, 0.003, d, mat('linen'), 0, 0.039, 0, 0.001);
   const dispatch = dispatchCase(hongKong);
   dispatch.name = 'Dr. Marques’s bag';
   dispatch.position.set(0.992, 1.005, 0.18);
@@ -320,8 +374,9 @@ export function buildWorld(scene: T.Scene): WorldArt {
       [drawer, tray],
       [bell, dispatch],
     ];
-  for (const o of [manuscript, loan, tray, ledgerHinge, bell, dispatchFlap, guests, patient, clinicHandle]) bake(o);
-  bake(drawerFront,[edges]);
+  for (const o of [manuscript, loan, tray, ledgerHinge, bell, dispatchFlap, guests, patient, clinicHandle])
+    bake(o);
+  bake(drawerFront, [edges]);
   bake(drawer, [drawerFront]);
   bake(ledger, [ledgerHinge]);
   bake(dispatch, [dispatchFlap]);
@@ -332,114 +387,197 @@ export function buildWorld(scene: T.Scene): WorldArt {
       [0.95, 0.14, 0.67, 0.55],
     ])
       groundContact(room, x, 1.001, z, w, d);
-    bake(room, [twins[i], covers[i], clues[i], ...choices[i], ...(i === 0 ? [guests,manuscript] : [patient,clinicHandle])]);
+    bake(room, [
+      twins[i],
+      covers[i],
+      clues[i],
+      ...choices[i],
+      ...(i === 0 ? [guests, manuscript] : [patient, clinicHandle]),
+    ]);
   }
 
-  const phases = [0, 0], alternatives = [false, false];
-  const lifts = [0,0], reads = [0,0], deliveries = [0,0], retreats = [0,0];
-  let fortStep = 0, fortOpen = false, penAtRest = false, recordPage = -1;
-  let open = 0, arrival = 0, handoff = 0, departed = 0, restAmount = 0, bookOpen = 0;
-  let writingBeat = 0, warmth = 0, examine = 0, touchPage = 0;
+  const phases = [0, 0],
+    alternatives = [false, false];
+  const lifts = [0, 0],
+    reads = [0, 0],
+    deliveries = [0, 0],
+    retreats = [0, 0];
+  let fortStep = 0,
+    fortOpen = false,
+    penAtRest = false,
+    recordPage = -1;
+  let open = 0,
+    arrival = 0,
+    handoff = 0,
+    departed = 0,
+    restAmount = 0,
+    bookOpen = 0;
+  let writingBeat = 0,
+    warmth = 0,
+    examine = 0,
+    touchPage = 0;
   const approach = (value: number, target: boolean, amount: number) =>
     target ? Math.min(1, value + amount) : Math.max(0, value - amount);
   const ease = (t: number) => t * t * (3 - 2 * t);
   const arc = (t: number) => Math.sin(Math.PI * t);
-  const recipient = vec(-2.22, 1.034, -3.326);
+  const recipient = vec(1.92, 1.034, -0.845);
+  const penStroke = new T.Vector3();
   function tick(dt: number) {
-    for (let i=0; i<2; i++) {
-      lifts[i] = approach(lifts[i], phases[i]>=1, dt*1.35);
-      reads[i] = approach(reads[i], phases[i]>=2, dt*1.45);
-      deliveries[i] = approach(deliveries[i], phases[i]>=3, dt*0.94);
-      retreats[i] = approach(retreats[i], alternatives[i], dt*1.08);
+    for (let i = 0; i < 2; i++) {
+      lifts[i] = approach(lifts[i], phases[i] >= 1, dt * 1.35);
+      reads[i] = approach(reads[i], phases[i] >= 2, dt * 1.45);
+      deliveries[i] = approach(deliveries[i], phases[i] >= 3, dt * 0.94);
+      retreats[i] = approach(retreats[i], alternatives[i], dt * 1.08);
     }
-    const lift=ease(lifts[0]), read=ease(reads[0]), sent=ease(deliveries[0]), stow=ease(retreats[0]);
-    manuscript.position.set(.025+.344*stow,1.008-.105*stow+.105*arc(stow),.125+.494*stow);
-    manuscript.scale.set(1,1-.44*stow,1);
-    proof.position.set(.025-.496*lift+.846*stow,1.108-.096*lift-.1*stow+.2*arc(lift)+.12*arc(stow),
-      .125+.067*lift+.422*stow);
-    proof.rotation.set(.53*arc(lift),-.08-.105*lift+.17*stow,.06*arc(lift));
-    loosePage.material = lift>.81 ? print('blank') : print('galley');
-    loan.visible = phases[0]>0;
-    loan.position.set(.022-.095*read+.976*sent,1.091-.076*read+.22*arc(read)+.029*sent+.21*arc(sent),
-      .125+.225*read-.052*sent);
-    loan.rotation.set(.7*arc(read),-.06+.12*read-.13*sent,0);
-    twins[0].position.set(-.55+1.41*sent,1.01+.029*sent+.186*arc(sent),-.43+.541*sent);
-    twins[0].rotation.set(.12*arc(sent),.14-.14*sent,-.03*arc(sent));
-    tray.rotation.y = -.06*(1-sent);
-    drawerFront.position.z=.289-.039*stow+.226*arc(stow);
-    edges.visible=stow>.6;
-    guests.visible=stow<.71;
+    const lift = ease(lifts[0]),
+      read = ease(reads[0]),
+      sent = ease(deliveries[0]),
+      stow = ease(retreats[0]);
+    manuscript.position.set(
+      0.025 + 0.344 * stow,
+      1.008 - 0.105 * stow + 0.105 * arc(stow),
+      0.125 + 0.494 * stow
+    );
+    manuscript.scale.set(1, 1 - 0.44 * stow, 1);
+    proof.position.set(
+      0.025 - 0.496 * lift + 0.846 * stow,
+      1.108 - 0.096 * lift - 0.1 * stow + 0.2 * arc(lift) + 0.12 * arc(stow),
+      0.125 + 0.067 * lift + 0.422 * stow
+    );
+    proof.rotation.set(0.53 * arc(lift), -0.08 - 0.105 * lift + 0.17 * stow, 0.06 * arc(lift));
+    loosePage.material = lift > 0.81 ? print('blank') : print('galley');
+    loan.visible = phases[0] > 0;
+    loan.position.set(
+      0.022 - 0.262 * read + 1.045 * sent,
+      1.091 - 0.076 * read + 0.22 * arc(read) + 0.036 * sent + 0.21 * arc(sent),
+      0.125 + 0.428 * read - 0.285 * sent
+    );
+    loan.rotation.set(0.7 * arc(read), -0.06 + 0.12 * read - 0.13 * sent, 0);
+    twins[0].position.set(-0.55 + 1.41 * sent, 1.01 + 0.029 * sent + 0.186 * arc(sent), -0.43 + 0.581 * sent);
+    twins[0].rotation.set(0.12 * arc(sent), 0.14 - 0.14 * sent, -0.03 * arc(sent));
+    tray.rotation.y = -0.06 * (1 - sent);
+    drawerFront.position.z = 0.289 - 0.039 * stow + 0.226 * arc(stow);
+    edges.visible = stow > 0.6;
+    guests.visible = stow < 0.71;
 
-    const lifted=ease(lifts[1]), studied=ease(reads[1]), entrusted=ease(deliveries[1]), alternate=ease(retreats[1]);
-    const aloft=lifted*(1-alternate);
-    ledger.position.set(.03+.36*aloft,1.087-.064*aloft+.19*arc(aloft),.125-.54*aloft);
-    ledger.rotation.set(.15*arc(aloft),-.045+.12*aloft*(1-entrusted),-.07*arc(aloft));
-    ledgerHinge.rotation.z = (Math.PI-.035)*lifted*(1-entrusted);
-    packet.visible=phases[1]>0 && alternate<.978;
-    const spread=(.41*lifted+.59*studied)*(1-entrusted)*(1-alternate);
-    privateLetter.position.set(-.049-.118*spread,.001,-.017-.052*spread);
-    privateLetter.rotation.y=.06+.11*spread;
-    publicLetter.position.set(.049+.128*spread,.029,.015+.064*spread);
-    publicLetter.rotation.y=-.055-.13*spread;
-    packet.position.set(-.039*studied*(1-alternate)+1.033*entrusted,
-      1.02+.2*arc(studied)*(1-entrusted)+.185*arc(entrusted)+.074*entrusted,
-      .126+.13*studied*(1-alternate)-.089*entrusted);
-    packet.rotation.set(.64*arc(studied),.06*studied-.105*entrusted,0);
-    linen.visible = entrusted>.27;
-    linen.position.y=.029;
-    dispatchFlap.position.y=.075+.093*entrusted;
-    const buckle = T.MathUtils.smoothstep(entrusted,.65,1);
-    dispatchFlap.rotation.x=-1.51+1.52*buckle;
-    bell.position.set(.627-.538*alternate,1.022+.123*alternate+.196*arc(alternate),
-      .46-.291*alternate);
-    bell.rotation.set(.35*arc(alternate),.08,-.59*arc(alternate)*Math.cos(alternate*Math.PI*4));
-    patient.position.y=1.096+.30*alternate;
-    patient.scale.y=1+.20*alternate;
-    clinicHandle.rotation.z=.49*alternate;
+    const lifted = ease(lifts[1]),
+      studied = ease(reads[1]),
+      entrusted = ease(deliveries[1]),
+      alternate = ease(retreats[1]);
+    const aloft = lifted * (1 - alternate);
+    ledger.position.set(0.03 + 0.36 * aloft, 1.087 - 0.064 * aloft + 0.19 * arc(aloft), 0.125 - 0.54 * aloft);
+    ledger.rotation.set(0.15 * arc(aloft), -0.045 + 0.12 * aloft * (1 - entrusted), -0.07 * arc(aloft));
+    ledgerHinge.rotation.z = (Math.PI - 0.035) * lifted * (1 - entrusted);
+    packet.visible = phases[1] > 0 && alternate < 0.978;
+    const spread = (0.41 * lifted + 0.59 * studied) * (1 - entrusted) * (1 - alternate);
+    privateLetter.position.set(-0.049 - 0.118 * spread, 0.001, -0.017 - 0.052 * spread);
+    privateLetter.rotation.y = 0.06 + 0.11 * spread;
+    publicLetter.position.set(0.049 + 0.128 * spread, 0.029, 0.015 + 0.064 * spread);
+    publicLetter.rotation.y = -0.055 - 0.13 * spread;
+    packet.position.set(
+      -0.039 * studied * (1 - alternate) + 1.033 * entrusted,
+      1.02 + 0.2 * arc(studied) * (1 - entrusted) + 0.185 * arc(entrusted) + 0.074 * entrusted,
+      0.126 + 0.13 * studied * (1 - alternate) - 0.089 * entrusted
+    );
+    packet.rotation.set(0.64 * arc(studied), 0.06 * studied - 0.105 * entrusted, 0);
+    linen.visible = entrusted > 0.27;
+    linen.position.y = 0.029;
+    dispatchFlap.position.y = 0.075 + 0.093 * entrusted;
+    const buckle = T.MathUtils.smoothstep(entrusted, 0.65, 1);
+    dispatchFlap.rotation.x = -1.51 + 1.52 * buckle;
+    bell.position.set(
+      0.627 - 0.538 * alternate,
+      1.022 + 0.123 * alternate + 0.196 * arc(alternate),
+      0.46 - 0.291 * alternate
+    );
+    bell.rotation.set(
+      0.35 * arc(alternate),
+      0.08,
+      -0.59 * arc(alternate) * Math.cos(alternate * Math.PI * 4)
+    );
+    patient.position.y = 1.096 + 0.3 * alternate;
+    patient.scale.y = 1 + 0.2 * alternate;
+    clinicHandle.rotation.z = 0.49 * alternate;
 
-    open = approach(open, fortOpen && fortStep<4, dt*1.35);
-    const waiting = fortStep===3 && !fortOpen || fortStep===4;
-    arrival = approach(arrival, waiting, dt*.8);
-    handoff = approach(handoff, fortStep>=4, dt*.6);
-    departed = approach(departed, fortStep>=5, dt*.96);
-    restAmount = approach(restAmount, penAtRest, dt*1.42);
-    bookOpen = approach(bookOpen,recordPage>=0,dt*1.36);
-    warmth = Math.max(0,warmth-dt*.70);
-    examine = Math.max(0,examine-dt*.57);
-    touchPage = Math.max(0,touchPage-dt*.82);
-    writingBeat = Math.max(0,writingBeat-dt*.34);
-    const scribble = writingBeat ? arc(1-writingBeat) : 0;
-    const move = Math.max(0,ease(restAmount)-T.MathUtils.smoothstep(scribble,.06,.25));
-    pen.position.set(.752+.24*move+.115*(1-writingBeat)*scribble,
-      1.108-.084*move+.061*arc(move),.321-.17*move+.073*scribble);
-    pen.rotation.set(0,2.87-1.77*move,-.408*(1-move)+.043*scribble*Math.sin(writingBeat*65));
-    hands.visible = move < .997 || warmth>0 || touchPage>0;
-    hands.position.set(0,-.055*move,.45*move);
+    open = approach(open, fortOpen && fortStep < 4, dt * 1.35);
+    const waiting = (fortStep === 3 && !fortOpen) || fortStep === 4;
+    arrival = approach(arrival, waiting, dt * 0.8);
+    handoff = approach(handoff, fortStep >= 4, dt * 0.6);
+    departed = approach(departed, fortStep >= 5, dt * 0.96);
+    restAmount = approach(restAmount, penAtRest, dt * 1.42);
+    bookOpen = approach(bookOpen, recordPage >= 0, dt * 1.36);
+    warmth = Math.max(0, warmth - dt * 0.7);
+    examine = Math.max(0, examine - dt * 0.57);
+    touchPage = Math.max(0, touchPage - dt * 0.82);
+    writingBeat = Math.max(0, writingBeat - (dt >= 2.5 ? 1 : dt * 0.21));
+    const age = 1 - writingBeat;
+    const inscription = T.MathUtils.smoothstep(age, 0.28, 0.82);
+    writing.geometry.setDrawRange(0, Math.ceil(inscription * 22) * 22 * 6);
+    const scribble = writingBeat ? arc(1 - writingBeat) : 0;
+    const move = Math.max(0, ease(restAmount) - T.MathUtils.smoothstep(scribble, 0.06, 0.25));
+    pen.position.set(
+      0.752 + 0.24 * move + 0.115 * (1 - writingBeat) * scribble,
+      1.108 - 0.084 * move + 0.061 * arc(move),
+      0.321 - 0.17 * move + 0.073 * scribble
+    );
+    pen.rotation.set(
+      0,
+      2.87 - 1.77 * move,
+      -0.408 * (1 - move) + 0.043 * scribble * Math.sin(writingBeat * 65)
+    );
+    if (writingBeat > 0) {
+      const toInk = arc(T.MathUtils.smoothstep(age, 0, 0.26));
+      const toLine = T.MathUtils.smoothstep(age, 0.15, 0.3) * (1 - T.MathUtils.smoothstep(age, 0.82, 0.98));
+      pen.position.lerp(penStroke.set(1.124, 1.212, -0.008), toInk);
+      pen.position.lerp(
+        penStroke.set(0.595 + 0.238 * inscription, 1.098, 0.579 + 0.004 * Math.sin(age * 95)),
+        toLine
+      );
+      pen.rotation.y = T.MathUtils.lerp(pen.rotation.y, 2.88, toLine);
+      pen.rotation.z = T.MathUtils.lerp(pen.rotation.z, -0.42 + 0.025 * Math.sin(age * 96), toLine);
+    }
+    hands.visible = move < 0.997 || warmth > 0 || touchPage > 0;
+    hands.position.set(0, -0.055 * move, 0.45 * move);
     const warm = arc(warmth);
-    hands.children[0].position.set(.255-.82*warm,1.035+.19*warm,.415-.79*warm);
-    hands.children[1].position.x=.813+.117*scribble;
-    hands.children[1].visible=move<.997 || touchPage>0;
-    hands.children[0].visible=move<.997 || warmth>0;
-    paper.rotation.x=-.019*arc(touchPage);
-    record.spine.rotation.z=(Math.PI-.028)*ease(bookOpen);
-    record.tie.visible=bookOpen<.15;
-    record.left.visible=bookOpen>.6;
-    record.right.visible=bookOpen>.2;
-    const taken=ease(open), gone=ease(departed), carried=ease(handoff);
-    lid.position.set(.035*taken,.241-.183*taken+.16*arc(taken),-.143+.654*taken);
-    lid.rotation.x=-Math.PI*taken;
-    lid.rotation.z=fortStep===0 && !fortOpen ? .039 : 0;
-    folded.visible=fortStep>=3;
+    hands.children[0].position.set(0.255 - 0.82 * warm, 1.035 + 0.19 * warm, 0.415 - 0.79 * warm);
+    if (writingBeat > 0)
+      hands.children[1].position.set(pen.position.x + 0.061, pen.position.y + 0.01, pen.position.z + 0.095);
+    else hands.children[1].position.set(0.813, 1.118, 0.415);
+    hands.children[1].visible = move < 0.997 || touchPage > 0;
+    hands.children[0].visible = move < 0.997 || warmth > 0;
+    paper.rotation.x = -0.019 * arc(touchPage);
+    record.spine.rotation.z = (Math.PI - 0.028) * ease(bookOpen);
+    record.tie.visible = bookOpen < 0.15;
+    record.left.visible = bookOpen > 0.6;
+    record.right.visible = bookOpen > 0.2;
+    const taken = ease(open),
+      gone = ease(departed),
+      carried = ease(handoff);
+    lid.position.set(0.035 * taken, 0.241 - 0.183 * taken + 0.16 * arc(taken), -0.143 + 0.654 * taken);
+    lid.rotation.x = -Math.PI * taken;
+    lid.rotation.z = fortStep === 0 && !fortOpen ? 0.039 : 0;
+    folded.visible = fortStep >= 3;
     gate.rotation.y = 1.13 * ease(arrival);
-    family.visible = waiting || fortStep===5 && departed<1;
-    stove.visible = departed<1;
-    family.position.z = -4.16 + 0.45 * ease(arrival) - 0.19 * carried - .45*gone;
+    family.visible = waiting || (fortStep === 5 && departed < 1);
+    stove.visible = departed < 1;
+    const atDesk = T.MathUtils.smoothstep(arrival, 0.2, 1);
+    family.position.set(
+      2.22 - 0.3 * atDesk,
+      0.018 * arc(atDesk) * Math.sin(atDesk * 22),
+      -3.84 + 2.61 * atDesk
+    );
+    family.rotation.y = fortStep === 5 ? -1.19 * gone : 0.08 * (1 - atDesk);
     stove.position.lerpVectors(stoveStart, recipient, carried);
-    stove.position.y += 0.58 * Math.sin(Math.PI * carried);
-    stove.position.z -= 0.19 * carried + .9*gone;
-    stove.rotation.x = .23*arc(examine);
-    stove.rotation.y = -0.12 + 0.38 * carried;
-    stove.rotation.z = 0.055 * Math.sin(Math.PI * carried) + .16*arc(examine);
+    stove.position.y += 0.3 * Math.sin(Math.PI * carried);
+    stove.position.z -= 2.61 * gone;
+    stove.position.x += 0.3 * gone;
+    if (fortStep >= 5) {
+      stove.position.x = family.position.x + 0.385 * Math.sin(family.rotation.y);
+      stove.position.z = family.position.z + 0.385 * Math.cos(family.rotation.y);
+    }
+    stove.rotation.x = 0.23 * arc(examine);
+    stove.rotation.y = -0.12 + 0.38 * carried + (fortStep === 5 ? family.rotation.y : 0);
+    stove.rotation.z = 0.055 * Math.sin(Math.PI * carried) + 0.16 * arc(examine);
     stove.scale.setScalar(1 - 0.13 * carried);
     const release = T.MathUtils.smoothstep(handoff, 0.78, 1);
     carrying.visible = fortStep === 4 && handoff < 1;
@@ -464,31 +602,34 @@ export function buildWorld(scene: T.Scene): WorldArt {
 
   function setMemory(id: number, phase: number, whatIf: boolean, visited = phase > 0) {
     phases[id] = phase;
-    alternatives[id] = whatIf && phase===2;
+    alternatives[id] = whatIf && phase === 2;
     if (id === 0) {
-      homeProof.material = print(phase===3 ? 'proof-signed' : visited ? 'title-proof' : 'proof-back');
-      curled.material = print(phase===3 ? 'proof-signed' : 'title-proof');
+      homeProof.material = print(phase === 3 ? 'proof-signed' : visited ? 'title-proof' : 'proof-back');
+      curled.material = print(phase === 3 ? 'proof-signed' : 'title-proof');
     }
-    hub[id].rotation.y = visited ? 0 : id===0 ? -.17 : .12;
-    if (!visited && phase===0) lifts[id]=reads[id]=deliveries[id]=retreats[id]=0;
+    hub[id].rotation.y = visited ? 0 : id === 0 ? -0.17 : 0.12;
+    if (!visited && phase === 0) lifts[id] = reads[id] = deliveries[id] = retreats[id] = 0;
     tick(0);
   }
-  function setFort(step: number, lidOpen: boolean, penRest=true, page=-1) {
-    if (step===1 && fortStep===0) writingBeat=1;
-    fortStep=step; fortOpen=lidOpen; penAtRest=penRest; recordPage=page;
-    writing.visible=step>=1;
-    paper.visible=step<2;
-    if (!penRest && step===0) open=arrival=handoff=departed=restAmount=bookOpen=writingBeat=0;
+  function setFort(step: number, lidOpen: boolean, penRest = true, page = -1) {
+    if (step === 1 && fortStep === 0) writingBeat = 1;
+    fortStep = step;
+    fortOpen = lidOpen;
+    penAtRest = penRest;
+    recordPage = page;
+    writing.visible = step >= 1;
+    paper.visible = step < 2;
+    if (!penRest && step === 0) open = arrival = handoff = departed = restAmount = bookOpen = writingBeat = 0;
     tick(0);
   }
-  function gesture(action: 'lamp'|'hollow'|'page') {
-    if(action==='lamp') warmth=1;
-    else if(action==='hollow') examine=1;
-    else touchPage=1;
+  function gesture(action: 'lamp' | 'hollow' | 'page') {
+    if (action === 'lamp') warmth = 1;
+    else if (action === 'hollow') examine = 1;
+    else touchPage = 1;
   }
-  setMemory(0,0,false);
-  setMemory(1,0,false);
-  setFort(0,false,false);
+  setMemory(0, 0, false);
+  setMemory(1, 0, false);
+  setFort(0, false, false);
   scene.updateMatrixWorld(true);
   return {
     rooms,
@@ -499,10 +640,10 @@ export function buildWorld(scene: T.Scene): WorldArt {
     choices,
     pen,
     notebook: record.book,
-    bookLeaves: [record.left,record.right,record.cover],
+    bookLeaves: [record.left, record.right, record.cover],
     lid,
-    lamp:lamp.root,
-    inscribeRecord:record.inscribe,
+    lamp: lamp.root,
+    inscribeRecord: record.inscribe,
     gesture,
     paper,
     stove,
@@ -514,7 +655,8 @@ export function buildWorld(scene: T.Scene): WorldArt {
     tick,
     anchors: {
       center: vec(0.15, 1.12, -0.32),
-      arch: vec(-2.22, 2, -3.35),
+      arch: vec(2.22, 2, -3.35),
+      receive: recipient,
       desk: vec(0.52, 1.002, 0.31),
       stove: vec(1.96, 1.222, -0.15),
       seat: vec(0.0, 1.94, 3),
@@ -525,7 +667,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
     colliders: [
       { x: 0.69, z: -0.04, w: 3.08, d: 1.42 },
       { x: -1.81, z: -0.17, w: 1.15, d: 0.68 },
-      { x: 1.83, z: -2.7, w: 2.18, d: 0.96 },
+      { x: -1.73, z: -2.7, w: 2.18, d: 0.96 },
     ],
     bounds: { minX: -3.82, maxX: 3.82, minZ: -3.17, maxZ: 3.16 },
   };

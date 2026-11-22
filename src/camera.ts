@@ -25,6 +25,7 @@ export class CameraRig {
   private pitch = 0;
   private panX = 0;
   private panY = 0;
+  private fortPan = new T.Vector2();
   private distance = 0;
   private walkRoom = 0;
   private rise = 2;
@@ -59,6 +60,7 @@ export class CameraRig {
     this.pitch = Math.asin(this.dir.y);
     this.panX = 0;
     this.panY = 0;
+    this.fortPan.set(0, 0);
     this.distance = 0;
     this.keys.clear();
   }
@@ -68,7 +70,10 @@ export class CameraRig {
     const { x, z } = this.camera.position;
     if (this.passable(x, z)) this.walk.set(x, 1.65, z);
     else if (room) this.walk.set(this.art.rooms[room].position.x + .07, 1.65, 1.95);
-    else this.walk.copy(this.art.anchors.seat).setY(1.65);
+    else {
+      this.walk.copy(this.art.anchors.seat).setY(1.65);
+      this.walk.z = clamp(this.walk.z, this.art.bounds.minZ + .2, this.art.bounds.maxZ - .2);
+    }
     this.camera.getWorldDirection(this.dir);
     this.yaw = Math.atan2(-this.dir.x, -this.dir.z);
     this.pitch = clamp(Math.asin(clamp(this.dir.y, -1, 1)), -1.22, 1.14);
@@ -93,6 +98,16 @@ export class CameraRig {
     this.panX = 0;
     this.panY = 0;
     this.hasMouse = false;
+  }
+  matchPan(entering: boolean) {
+    if (entering) {
+      this.fortPan.set(this.panX,this.panY);
+      this.resetPan();
+    } else {
+      this.panX = this.fortPan.x;
+      this.panY = this.fortPan.y;
+      this.hasMouse = false;
+    }
   }
 
   private passable(x: number, z: number) {
@@ -195,7 +210,7 @@ export class CameraRig {
       }
       if (frame === 'family') {
         this.art.stove.getWorldPosition(this.at);
-        const received = T.MathUtils.smoothstep((a.stove.z - this.at.z) / (a.stove.z - a.arch.z), 0, 1);
+        const received = T.MathUtils.smoothstep((a.stove.z - this.at.z) / (a.stove.z - a.receive.z), 0, 1);
         this.at.y += 0.14 - 0.045 * received;
         this.eye.copy(this.at).add(
           this.dir.set(0.27, 0.42 - 0.345 * received, 2.48 - 1.43 * received)

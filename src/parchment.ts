@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-// The outgoing room and a matte of the actual trigger are photographed once after the
-// dolly. The incoming room keeps rendering under the same object-relative camera.
+// Both room photographs and the silhouette use the same object-relative lock.
 export function memoryPass() {
   return new ShaderPass({
     uniforms: {
@@ -59,16 +58,15 @@ export function memoryPass() {
       void main() {
         vec2 uv = coords;
         float hero = melt >= 0. ? texture2D(silhouette, uv).r : 0.;
-        float blur = focus * (1.-hero) * (1.4 + 2.3 * smoothstep(.07,.56,length((uv-anchor)*vec2(aspect,1.))));
-        vec3 incoming = readRoom(tDiffuse, uv, blur, tint);
-        vec3 colour = incoming;
-        if (melt >= 0.) {
-          vec3 departing = readRoom(outgoing, uv, blur, sourceTint);
-          if (melt <= .00001) colour = departing;
-          else if (melt >= .99999) colour = incoming;
-          else if (reduced) {
-            colour = mix(departing, incoming, smoothstep(0., 1., melt));
-          } else {
+        float distanceToProp=length((uv-anchor)*vec2(aspect,1.));
+        float keepSharp=melt<0. ? 1.-smoothstep(.13,.42,distanceToProp) : hero;
+        float blur=focus*(1.-keepSharp)*(1.4+2.3*smoothstep(.07,.56,distanceToProp));
+        vec3 colour;
+        if (melt<0. || melt>=.99999) colour=readRoom(tDiffuse,uv,blur,tint);
+        else if (melt<=.00001) colour=readRoom(outgoing,uv,blur,sourceTint);
+        else if (reduced || hero>=.999) {
+          colour=mix(readRoom(outgoing,uv,blur,sourceTint),readRoom(tDiffuse,uv,blur,tint),relight);
+        } else {
             // The first change touches the desk beneath the lower edge of the prop.
             // Gravity stretches the uneven advancing contour into downward strands.
             vec2 offset = (uv - anchor) * vec2(aspect, 1.);
@@ -92,9 +90,11 @@ export function memoryPass() {
             colour = mix(oldRoom, newRoom, revealed);
             float lip = 1. - smoothstep(0., .012, abs(boundary));
             colour = colour * (1. - edge * .09) + vec3(.23, .18, .12) * lip * edge * (.45 + .25 * drips);
-          }
           // Only illumination changes on the real, unwarped silhouette.
-          colour = mix(colour, mix(departing, incoming, relight), hero);
+          if(hero>.001) {
+            vec3 subject=mix(grade(texture2D(outgoing,uv).rgb,sourceTint),grade(texture2D(tDiffuse,uv).rgb,tint),relight);
+            colour=mix(colour,subject,hero);
+          }
         }
         float luma = dot(colour, vec3(.22, .69, .09));
         colour = mix(colour, vec3(.065, .085, .112) + luma * vec3(.74, .80, .87), cold * .65);

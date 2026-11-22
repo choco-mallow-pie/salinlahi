@@ -9,6 +9,7 @@ export type Marker = {
   label: string;
   detail: string;
   subtle: boolean;
+  pulse: boolean;
 };
 
 export type View = {
@@ -99,46 +100,67 @@ function paperGrain() {
 
 type Action = (name: string, value?: string) => void;
 
-function holdButton(key: string,label: string) {
+function holdButton(key: string, label: string) {
   return `<button type="button" class="hold-word" data-hold="${key}" aria-label="${esc(label)}">${esc(label)}</button>`;
 }
 function title(v: View) {
   const en = v.lang === 'en';
-  const prompt = read(cards.T00,v.lang).split('\n')[1];
+  const prompt = read(cards.T00, v.lang).split('\n')[1];
   return `<section class="opening-note" aria-labelledby="game-title"><h1 id="game-title">Salinlahi</h1>
-    ${!v.ready ? `<span>${en ? 'Opening the room…' : 'Binubuksan ang silid…'}</span>` :
-      v.hasSave ? primary('begin',en ? 'Resume your visit' : 'Ituloy ang pagdalaw') : holdButton('pen',prompt)}</section>`;
+    ${
+      !v.ready
+        ? `<span>${en ? 'Opening the room…' : 'Binubuksan ang silid…'}</span>`
+        : v.hasSave
+          ? primary('begin', en ? 'Resume your visit' : 'Ituloy ang pagdalaw')
+          : holdButton('pen', prompt)
+    }</section>`;
 }
-const recordCards = [cards.T15,cards.T16,cards.T17,cards.T18,cards.T19,cards.T20,cards.T21,cards.T22];
+const recordCards = [cards.T15, cards.T16, cards.T17, cards.T18, cards.T19, cards.T20, cards.T21, cards.T22];
 const recordSources = [
-  [['National Museum of the Philippines',memories[0].source]],
-  [['Epistolario Rizalino, III',memories[1].source]],
-  [['21 June 1892 · Ambeth Ocampo','https://ambethocampo.com/21-june-1892/']],
-  [['Intramuros Administration',fort.source],['National Parks Development Committee',fort.visitSource]],
-  [['Intramuros Administration',fort.source],['National Parks Development Committee',fort.visitSource]],
-  [['National Parks Development Committee',fort.visitSource],['Mi último adiós','https://www.gutenberg.org/ebooks/18600']],
-  [],[],
+  [['National Museum of the Philippines', memories[0].source]],
+  [['Epistolario Rizalino, III, pp. 346–348', memories[1].source]],
+  [['21 June 1892 · Ambeth Ocampo', 'https://ambethocampo.com/21-june-1892/']],
+  [
+    ['Intramuros Administration', fort.source],
+    ['National Parks Development Committee', fort.visitSource],
+  ],
+  [
+    ['Intramuros Administration', fort.source],
+    ['National Parks Development Committee', fort.visitSource],
+  ],
+  [
+    ['National Parks Development Committee', fort.visitSource],
+    ['Mi último adiós', 'https://www.gutenberg.org/ebooks/18600'],
+  ],
+  [],
+  [],
 ];
-export function recordText(page: number,lang: Language) {
-  const text = read(recordCards[page],lang);
-  const end = text.indexOf('. '), rest = text.slice(end+2);
+export function recordText(page: number, lang: Language) {
+  const text = read(recordCards[page], lang);
+  const end = text.indexOf('. '),
+    rest = text.slice(end + 2);
   const credit = rest.search(/\s(?:Sources?|Mga sanggunian|Sanggunian):/i);
-  return {title:text.slice(0,end+1),body:credit<0 ? rest : rest.slice(0,credit),source:credit<0 ? '' : rest.slice(credit).trim()};
+  return {
+    title: text.slice(0, end + 1),
+    body: credit < 0 ? rest : rest.slice(0, credit),
+    source: credit < 0 ? '' : rest.slice(credit).trim(),
+  };
 }
 function summary(v: View) {
-  const en = v.lang === 'en', text = recordText(v.page,v.lang);
-  return `<article class="record-folio" aria-labelledby="folio-title" aria-live="polite"><div class="folio-line"><span>${esc(read(cards.T14,v.lang))}</span><i></i><span>${v.page+1} / 8</span></div>
+  const en = v.lang === 'en',
+    text = recordText(v.page, v.lang);
+  return `<article class="record-folio" aria-labelledby="folio-title" aria-live="polite"><div class="folio-line"><span>${esc(read(cards.T14, v.lang))}</span><i></i><span>${v.page + 1} / 8</span></div>
     <h1 id="folio-title">${esc(text.title)}</h1><p>${esc(text.body)}</p>
-    ${recordSources[v.page].length ? `<div class="folio-sources">${recordSources[v.page].map(([label,url]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(label)} ${icon('link')}</a>`).join('')}</div>` : ''}
-    <nav aria-label="${en ? 'Notebook' : 'Kuwaderno'}">${v.page>0 ? holdButton('bookLeft',en ? '↶ Left page' : '↶ Kaliwang pahina') : '<i></i>'}
-    ${holdButton('bookClose',en ? 'Cover' : 'Pabalat')}${v.page<7 ? holdButton('bookRight',en ? 'Right page ↷' : 'Kanang pahina ↷') : '<i></i>'}</nav>
+    ${recordSources[v.page].length ? `<div class="folio-sources">${recordSources[v.page].map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(label)} ${icon('link')}</a>`).join('')}</div>` : ''}
+    <nav aria-label="${en ? 'Notebook' : 'Kuwaderno'}">${v.page > 0 ? holdButton('bookLeft', en ? '↶ Left page' : '↶ Kaliwang pahina') : '<i></i>'}
+    ${holdButton('bookClose', en ? 'Cover' : 'Pabalat')}${v.page < 7 ? holdButton('bookRight', en ? 'Right page ↷' : 'Kanang pahina ↷') : '<i></i>'}</nav>
     </article>`;
 }
 function pauseMenu(v: View) {
   const en = v.lang === 'en';
   return `<section class="pause-shade"><div role="dialog" aria-modal="true" aria-labelledby="pause-title" class="pause-page">
     <h1 id="pause-title">${en ? 'Paused' : 'Nakahinto'}</h1>
-    <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[.5,.8,1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
+    <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
     <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
     <button type="button" data-action="pause" id="resume-pause">${en ? 'Resume' : 'Magpatuloy'} <kbd>Esc</kbd></button></div></section>`;
 }
@@ -165,7 +187,10 @@ export class GameUI {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
       if (button && !button.disabled) action(button.dataset.action!);
     });
-    root.addEventListener('change',(e) => { if (e.target instanceof HTMLSelectElement && e.target.id === 'hold-duration') action('holdTime',e.target.value); });
+    root.addEventListener('change', (e) => {
+      if (e.target instanceof HTMLSelectElement && e.target.id === 'hold-duration')
+        action('holdTime', e.target.value);
+    });
     root.addEventListener('input', (e) => {
       if (e.target instanceof HTMLInputElement && e.target.id === 'look-speed')
         action('speed', e.target.value);
@@ -178,7 +203,7 @@ export class GameUI {
     this.root.dataset.state = v.state;
     this.root.dataset.paused = String(v.paused);
     this.root.lang = v.lang === 'tl' ? 'fil' : 'en';
-    const headerKey = [v.lang, v.muted, v.captions,v.paused].join('/');
+    const headerKey = [v.lang, v.muted, v.captions, v.paused].join('/');
     const focused = document.activeElement as HTMLElement | null;
     const activeId = focused?.id;
     const activeAction = focused?.dataset.action;
@@ -195,7 +220,7 @@ export class GameUI {
       this.header.innerHTML = `<div class="exhibit-wordmark">${sun()}<div><strong>Salinlahi</strong></div></div><div class="exhibit-tools">
         <button type="button" id="language" data-action="lang" class="language-toggle" aria-label="${tr('Switch to Filipino', 'Lumipat sa Ingles')} (L)"><span class="${en ? 'chosen' : ''}">EN</span><i>/</i><span class="${en ? '' : 'chosen'}">FIL</span></button>
         <i class="control-rule"></i><button id="captions" class="utility-button ${v.captions ? '' : 'tool-off'}" data-action="captions" title="${cc} (C)" aria-label="${cc}" aria-pressed="${v.captions}">${icon('captions')}</button>
-        <button id="sound" class="utility-button" data-action="mute" title="${mute} (M)" aria-label="${mute}" aria-pressed="${!v.muted}">${icon(v.muted ? 'silent' : 'sound')}</button><button id="pause" type="button" class="utility-button" data-action="pause" aria-label="${tr('Pause','Huminto')} (P)" title="${tr('Pause','Huminto')} (P)"><span aria-hidden="true">Ⅱ</span></button></div>`;
+        <button id="sound" class="utility-button" data-action="mute" title="${mute} (M)" aria-label="${mute}" aria-pressed="${!v.muted}">${icon(v.muted ? 'silent' : 'sound')}</button><button id="pause" type="button" class="utility-button" data-action="pause" aria-label="${tr('Pause', 'Huminto')} (P)" title="${tr('Pause', 'Huminto')} (P)"><span aria-hidden="true">Ⅱ</span></button></div>`;
     }
     if (v.paused) this.view.innerHTML = pauseMenu(v);
     else if (v.state === 'TitleScreen') this.view.innerHTML = title(v);
@@ -209,13 +234,14 @@ export class GameUI {
         : '';
       let navigation = '';
       if (v.studyingStove && !v.evidenceTitle)
-        navigation = `<button class="quiet-action" data-action="wide">${icon('replay')}${tr('Back to the desk','Balik sa mesa')}</button>`;
+        navigation = `<button class="quiet-action" data-action="wide">${icon('replay')}${tr('Back to the desk', 'Balik sa mesa')}</button>`;
       else if (v.notebookReady && v.state === 'HubExploration')
-        navigation = holdButton('notebook',read(cards.T14,v.lang));
-      const controls = (cell || v.state === 'MemoryDiorama') && !v.evidenceTitle && !v.studyingStove
-        ? `<div class="mode-tools">${v.standing ? `<label class="look-speed">${tr('Look speed', 'Bilis ng lingon')}<input id="look-speed" type="range" min="0.45" max="1.55" step="0.05" value="${v.speed}"></label>` : ''}
+        navigation = holdButton('notebook', read(cards.T14, v.lang));
+      const controls =
+        (cell || v.state === 'MemoryDiorama') && !v.evidenceTitle && !v.studyingStove
+          ? `<div class="mode-tools">${v.standing ? `<label class="look-speed">${tr('Look speed', 'Bilis ng lingon')}<input id="look-speed" type="range" min="0.45" max="1.55" step="0.05" value="${v.speed}"></label>` : ''}
         <button class="mode-control" data-action="mode"><kbd>G</kbd>${v.standing ? tr('Take a seat', 'Umupo') : tr('Stand up', 'Tumayo')}</button></div>`
-        : '';
+          : '';
       this.view.innerHTML = `<section class="chapter-view" aria-label="${esc(v.heading)}"><div class="chapter-intro"><div class="eyebrow"><i></i>${esc(v.place)}</div><h1>${esc(v.heading)}</h1><p>${passage(v.objective)}</p>${navigation}</div>
         ${v.standing ? `<div id="reticle"><i></i><b></b></div>${v.locked ? '' : `<button class="capture-look" data-action="lock">${icon('mouse')}${tr('Capture mouse', 'Gamitin ang mouse')}</button>`}` : ''}
         ${evidence}<div class="subtitle-dock"><div id="subtitle" aria-live="polite" aria-atomic="true" hidden><small></small><span></span></div></div>
@@ -223,7 +249,8 @@ export class GameUI {
         <span class="input-hints">${arrival ? '' : v.standing ? '<kbd>WASD</kbd> ' + tr('Walk · Hold E to act', 'Maglakad · Diinan ang E') : icon('mouse') + ' ' + tr('Hold to act', 'Diinan para kumilos') + '<i></i><kbd>← →</kbd> ' + tr('Focus', 'Pumili') + ' <kbd>Space</kbd>'}</span>${controls}</footer>
         <p class="idle-hint" hidden></p></section>`;
     }
-    if (v.paused && !this.view.contains(document.activeElement)) this.view.querySelector<HTMLElement>('#resume-pause')?.focus({preventScroll:true});
+    if (v.paused && !this.view.contains(document.activeElement))
+      this.view.querySelector<HTMLElement>('#resume-pause')?.focus({ preventScroll: true });
     else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
     else if (activeAction)
       this.view
@@ -262,6 +289,7 @@ export class GameUI {
       node.className =
         'object-marker' +
         (item.subtle ? ' discreet' : '') +
+        (item.pulse ? ' guide-pulse' : '') +
         (focused === item.key ? ' focused' : '') +
         (held === item.key ? ' holding' : '');
       node.style.transform = 'translate3d(' + Math.round(item.x) + 'px,' + Math.round(item.y) + 'px,0)';

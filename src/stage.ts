@@ -84,9 +84,10 @@ function glow() {
 function sunShaft() {
   const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
   for (let i = 0; i < 6; i++) {
-    const a = -2.82 + i * 0.235;
+    const a = -2.66 + i * .16;
     const j = i * 4;
-    positions.push(a, 2.38, -3.24, a + .16, 2.38, -3.24, a + 1.43, .035, .26, a + 1.12, .035, .26);
+    const beam = -.48 + i * .16;
+    positions.push(a,2.38,-3.24,a+.108,2.38,-3.24,beam+.11,0,0,beam,0,0);
     uvs.push(0, 1, 1, 1, 1, 0, 0, 0);
     indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
   }
@@ -96,11 +97,16 @@ function sunShaft() {
   geo.setIndex(indices);
   const mat = new T.ShaderMaterial({
     side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: 'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    uniforms: { target: { value: v3() }, spread: { value: 1 } },
+    vertexShader: `uniform vec3 target;uniform float spread;varying vec2 p;
+      void main(){p=uv;vec3 point=position;if(uv.y<.5)point=target+vec3(point.x*spread,.02,0.);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);}`,
     fragmentShader:
-      'varying vec2 p;void main(){float w=pow(max(0.,sin(3.14159*p.x)),1.2)*smoothstep(0.,.29,p.y)*(.3+.65*p.y)*(1.-smoothstep(.88,1.,p.y));gl_FragColor=vec4(1.,.66,.33,w*.18);}'
+      'varying vec2 p;void main(){float w=pow(max(0.,sin(3.14159*p.x)),1.2)*smoothstep(0.,.29,p.y)*(.3+.65*p.y)*(1.-smoothstep(.88,1.,p.y));gl_FragColor=vec4(1.,.66,.33,w*.085);}'
   });
-  return new T.Mesh(geo, mat);
+  const shafts = new T.Mesh(geo, mat);
+  shafts.frustumCulled = false;
+  return shafts;
 }
 
 function dust() {
@@ -138,9 +144,17 @@ function dust() {
 function foldingLetter() {
   const geometry = new T.PlaneGeometry(.339, .488, 16, 20);
   geometry.rotateX(-Math.PI / 2);
-  const mat = print('farewell').clone();
-  mat.side = T.DoubleSide;
+  const mat = print('farewell').clone() as T.MeshStandardMaterial;
+  mat.side = T.FrontSide;
   const mesh = new T.Mesh(geometry, mat);
+  const back = mat.clone();
+  back.side = T.BackSide;
+  back.map = mat.map!.clone();
+  back.map.repeat.x = -1;
+  back.map.offset.x = 1;
+  const verso = new T.Mesh(geometry,back);
+  verso.frustumCulled = false;
+  mesh.add(verso);
   mesh.castShadow = true;
   mesh.visible = false;
   mesh.frustumCulled = false;
@@ -254,6 +268,7 @@ export class Stage {
   readonly renderer: T.WebGLRenderer;
   readonly world: ReturnType<typeof buildWorld>;
   readonly composer: EffectComposer;
+  private roomPass = new RenderPass(this.scene, this.camera);
   readonly pass = memoryPass();
   readonly letter = foldingLetter();
   room = 0;
@@ -272,13 +287,20 @@ export class Stage {
   private afternoon = 0;
   private unfinished = 0;
   private altered = [false, false];
-  private courtyard: T.MeshBasicMaterial | undefined;
+  private courtyard = new Set<T.MeshBasicMaterial>();
   private glowMap = glow();
   private halos: T.Sprite[] = [];
   private flameHome: T.Vector3[] = [];
   private activeFlame = -1;
   private air = dust();
   private paperOrigin = v3();
+  private paperGrip: T.Object3D;
+  private heldAmount = 0;
+  private delivering = false;
+  private heldRotation = new T.Quaternion();
+  private raisedAngle = new T.Quaternion().setFromEuler(new T.Euler(1.04, -.12, -.20));
+  private flatAngle = new T.Quaternion().setFromAxisAngle(up,.08);
+  private heldPoint = v3();
   private pickupPoint = v3();
   private pickupAngle = new T.Euler();
   private pickupScale = 1;
@@ -309,9 +331,12 @@ export class Stage {
     this.scene.background = this.roomColour;
     this.world = buildWorld(this.scene);
     this.world.rooms[0].traverse(node => {
-      if (node instanceof T.Mesh && node.material.name === 'Intramuros daylight') this.courtyard = node.material;
+      if (node instanceof T.Mesh && node.material.name === 'Intramuros daylight') this.courtyard.add(node.material);
     });
-    this.world.rooms[0].add(this.shafts, this.letter.mesh);
+    this.paperGrip = this.world.rooms[0].getObjectByName('left carrying hand')!.clone(true);
+    this.paperGrip.name = 'Left hand holding folded paper';
+    this.paperGrip.visible = false;
+    this.world.rooms[0].add(this.shafts, this.letter.mesh, this.paperGrip);
     this.scene.add(this.hemi, this.broad, this.broad.target, this.edge, this.edge.target, this.source, this.air);
     this.edge.castShadow = true;
     this.edge.shadow.mapSize.set(1024, 1024);
@@ -342,7 +367,10 @@ export class Stage {
       for (const twin of [root, this.world.twins[i]]) twin.traverse(n => n.layers.enable(8 + i));
     });
     this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(this.roomPass);
+    // The final pass writes to the canvas. Keep the live render in the same
+    // composer buffer so that a locked room can be photographed once.
+    this.pass.needsSwap = false;
     this.composer.addPass(this.pass);
     this.pass.uniforms.outgoing.value = this.outgoing.texture;
     this.pass.uniforms.silhouette.value = this.matte.texture;
@@ -377,6 +405,7 @@ export class Stage {
     this.match = null;
     this.matchMix = 0;
     this.matchProgress = 0;
+    this.roomPass.enabled = true;
     this.pass.uniforms.melt.value = -1;
     this.pass.uniforms.focus.value = 0;
     this.applyRoom(room);
@@ -423,18 +452,20 @@ export class Stage {
     this.edge.map = this.daylight[light === 4 ? 3 : 0];
     this.edge.color.setHex(light === 4 ? 0xffe3b1 : 0xffc17f);
     this.edge.penumbra = light === 4 ? .45 : .24;
-    this.edge.intensity = light >= 5 ? 0 : light === 4 ? 105 : 165;
+    this.edge.intensity = light >= 5 ? 0 : light === 4 ? 105 : light === 1 ? 205 : 165;
     this.shafts.visible = light < 4;
+    this.shafts.material.uniforms.target.value.copy(this.edge.target.position);
+    this.shafts.material.uniforms.spread.value = light === 0 ? 2.1 : .74;
     this.hemi.color.setHex(0xd4dce1);
     this.hemi.groundColor.setHex(0x746b64);
-    this.hemi.intensity = light >= 5 ? .14 : light === 4 ? .38 : .72;
-    this.broad.position.copy(this.source.position).add(tmpContact.set(.08, .32, .03));
-    this.broad.target.position.set(.58, .99, light === 5 ? -.48 : .21);
+    this.hemi.intensity = light >= 5 ? .22 : light === 4 ? .38 : .72;
+    this.broad.position.copy(this.source.position).add(tmpContact.set(.08, light === 5 ? .63 : .32, .12));
+    this.broad.target.position.set(.62, .99, light === 5 ? -.47 : .21);
     this.broad.color.setHex(0xffbd7d);
-    this.broad.angle = light === 5 ? .74 : 1.13;
-    this.broad.intensity = light === 5 ? 4.5 : 2.1;
+    this.broad.angle = light === 5 ? .75 : 1.13;
+    this.broad.intensity = light === 5 ? 14 : 1.5;
     this.scene.environmentIntensity = light >= 5 ? .13 : .30;
-    if (this.courtyard) this.courtyard.color.setHex(light === 5 ? 0x302d2a : light === 4 ? 0xb19c82 : 0xffe3ac);
+    for (const view of this.courtyard) view.color.setHex(light === 5 ? 0x302d2a : light === 4 ? 0xb19c82 : 0xffe3ac);
   }
 
   private applyRoom(room: number) {
@@ -462,7 +493,7 @@ export class Stage {
       this.halos[this.activeFlame].getWorldPosition(this.source.position);
       this.source.position.add(tmpContact.set(0, .07, .035));
     }
-    this.source.intensity = this.activeFlame < 0 ? 0 : room === 0 ? 2.25 : 1.15;
+    this.source.intensity = this.activeFlame < 0 ? 0 : room === 0 ? this.afternoon === 5 ? .88 : 1.25 : 1.15;
     if (!room) this.fortLight();
     else {
       const berlin = room === 1;
@@ -519,6 +550,7 @@ export class Stage {
   }
 
   startMatch(id: number, entering: boolean, reducedMotion: boolean, standing = false) {
+    this.paperGrip.visible = false;
     const home = this.world.hub[id], twin = this.world.twins[id];
     const trigger = entering ? home : twin, destination = entering ? twin : home;
     const fromRoom = entering ? 0 : id + 1, toRoom = entering ? id + 1 : 0;
@@ -568,7 +600,7 @@ export class Stage {
   }
 
   private capture(m: Match) {
-    this.applyRoom(m.fromRoom);
+    if (this.room !== m.fromRoom) this.applyRoom(m.fromRoom);
     inWorld(m.local, m.source, m.locked);
     inWorld(m.local, m.target, m.arrival);
     this.pose(m.locked, m.locked, 1);
@@ -588,10 +620,12 @@ export class Stage {
     this.scene.background = this.roomColour;
     this.scene.overrideMaterial = null;
     this.camera.layers.mask = oldLayers;
-    this.renderer.setRenderTarget(oldTarget);
-
     this.applyRoom(m.toRoom);
     this.pose(m.arrival, m.arrival, 1);
+    this.renderer.setRenderTarget(this.composer.readBuffer);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setRenderTarget(oldTarget);
+    this.roomPass.enabled = false;
     m.captured = true;
   }
 
@@ -617,8 +651,11 @@ export class Stage {
       return false;
     }
     this.pass.uniforms.melt.value = -1;
+    this.roomPass.enabled = true;
     const k = m.reduced ? 1 : T.MathUtils.smootherstep(elapsed, releaseStart, end);
     this.pose(m.arrival, m.wide, k);
+    const contact = tmpContact.copy(m.contact).applyMatrix4(m.target.matrixWorld).project(this.camera);
+    this.pass.uniforms.anchor.value.set(.5 + contact.x * .5, .5 + contact.y * .5);
     if (elapsed < end) return false;
     this.match = null;
     return true;
@@ -634,9 +671,43 @@ export class Stage {
     sheet.rotation.set(0, 0.08, 0);
     sheet.scale.setScalar(1);
     this.letter.bend(progress);
+    this.heldAmount = smoothstep(progress, .76, 1);
+    this.delivering = false;
+  }
+
+  private handOnPaper() {
+    const sheet = this.letter.mesh;
+    this.paperGrip.visible = sheet.visible;
+    this.paperGrip.quaternion.copy(sheet.quaternion);
+    this.paperGrip.scale.copy(sheet.scale);
+    this.paperGrip.position.copy(sheet.position).add(tmpContact.set(-.007,-.05,.11)
+      .multiplyScalar(sheet.scale.x).applyQuaternion(sheet.quaternion));
+  }
+
+  private carryFold() {
+    const sheet = this.letter.mesh;
+    if (this.room || this.match || !sheet.visible) {
+      this.paperGrip.visible = false;
+      return;
+    }
+    if (this.delivering) { this.handOnPaper(); return; }
+    if (!this.heldAmount) { this.paperGrip.visible = false; return; }
+    const halfHeight = .68 * Math.tan(T.MathUtils.degToRad(this.camera.fov / 2));
+    const halfWidth = halfHeight * this.camera.aspect;
+    const scale = Math.min(.72, 2.3 * halfWidth);
+    this.heldPoint.set(-halfWidth*.56, -halfHeight*.64, -.68)
+      .applyQuaternion(this.camera.quaternion).add(this.camera.position);
+    this.heldRotation.copy(this.camera.quaternion).multiply(this.raisedAngle);
+    this.heldPoint.add(tmpContact.set(.084,0,-.121).multiplyScalar(scale).applyQuaternion(this.heldRotation));
+    sheet.position.lerpVectors(this.paperOrigin,this.heldPoint,this.heldAmount);
+    sheet.quaternion.slerpQuaternions(this.flatAngle,this.heldRotation,this.heldAmount);
+    sheet.scale.setScalar(T.MathUtils.lerp(1,scale,this.heldAmount));
+    this.handOnPaper();
   }
 
   bringLetter(t: number) {
+    this.heldAmount = 0;
+    this.delivering = true;
     const k = smoothstep(t, 0, 1),
       sheet = this.letter.mesh,
       s = this.world.anchors.stove;
@@ -647,6 +718,8 @@ export class Stage {
   }
 
   pickUpLetter() {
+    this.heldAmount = 0;
+    this.delivering = true;
     this.pickupPoint.copy(this.letter.mesh.position);
     this.pickupAngle.copy(this.letter.mesh.rotation);
     this.pickupScale = this.letter.mesh.scale.x;
@@ -657,6 +730,7 @@ export class Stage {
       sheet = this.letter.mesh,
       s = this.world.anchors.stove;
     sheet.visible = t < 0.98;
+    this.delivering = sheet.visible;
     sheet.position.copy(this.pickupPoint).lerp(tmpContact.set(s.x + 0.06, s.y - 0.12, s.z - 0.08), k);
     sheet.position.y += 0.36 * Math.sin(Math.PI * k);
     sheet.scale.setScalar(T.MathUtils.lerp(this.pickupScale, 0.73, k));
@@ -668,6 +742,7 @@ export class Stage {
   }
 
   draw(time: number) {
+    this.carryFold();
     this.pass.uniforms.cold.value = clamp(this.cold, 0, 1);
     this.air.material.uniforms.clock.value = time;
     if (this.activeFlame >= 0) {
@@ -675,7 +750,7 @@ export class Stage {
       const flame = this.world.flames[this.activeFlame].mesh;
       const rest = this.flameHome[this.activeFlame];
       flame.scale.set(rest.x / flicker, rest.y * flicker, rest.z);
-      this.source.intensity = (this.room === 0 ? 2.25 : 1.15) * flicker;
+      this.source.intensity = (this.room === 0 ? this.afternoon === 5 ? .88 : 1.25 : 1.15) * flicker;
       this.halos[this.activeFlame].material.opacity = .52 * flicker;
     }
     const now = performance.now() / 1000;
