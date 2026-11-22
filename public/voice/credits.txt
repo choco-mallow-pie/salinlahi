@@ -1,0 +1,9 @@
+Salinlahi — voice and sound credits
+
+José Rizal’s dramatic dialogue uses Microsoft’s stock Philippine English voice James and Filipino voice Angelo. The last line of the poem uses one Spanish recording with Álvaro in both versions. James delivers the English whisper in both versions. Blessica voices the relative who answers him.
+
+The production screenplay contains every cue, translation and historical note. Dialogue recordings ship as mono 24 kHz MP3 files. The game loads them from its own installation.
+
+The clinic patient’s cough uses Joseph SARDIN’s « Man cough #9 » (CC0), filtered to place it behind the clinic glass. https://bigsoundbank.com/man-cough-9-s2187.html
+
+The rooms, footsteps, tram, stove, press, harbour whistle, clock and guitar figure are synthesized in the game.
