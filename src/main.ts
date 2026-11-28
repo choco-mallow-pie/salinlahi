@@ -9,6 +9,7 @@ import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
 import type { NotebookSection } from './notebook';
 import { EscapeSkipHold } from './hold-skip';
+import { BERLIN_ECHO_VOICE_AT, BERLIN_ECHO_REWIND_AT, BERLIN_ECHO_END_AT, berlinEchoBeat, type BerlinEchoBeat } from './berlin-echo';
 
 const quality = selectQuality(location.search, import.meta.env.DEV);
 const previewCadence = new PreviewCadence();
@@ -20,7 +21,7 @@ type State =
   | 'MemoryDiorama'
   | 'FamilyVisit'
   | 'EducationalSummary';
-type MemoryState = { phase: number; echoed: boolean; visited: boolean; burned?: boolean };
+type MemoryState = { phase: number; echoed: boolean; visited: boolean; burned?: boolean; fireSeen?: boolean };
 type Visit = {
   memories: MemoryState[];
   lidOpen: boolean;
@@ -55,7 +56,7 @@ type Held = {
 type Evidence = { target: Target; title: Line; text: Line; byline: Line };
 const saveKey = 'salinlahi.visit.2';
 const fresh = (): Visit => ({
-  memories: [0, 1].map(() => ({ phase: 0, echoed: false, visited: false, burned: false })),
+  memories: [0, 1].map(() => ({ phase: 0, echoed: false, visited: false, burned: false, fireSeen: false })),
   hollow: false,
   lidOpen: false,
   step: 0,
@@ -100,8 +101,12 @@ function restore(): Visit | null {
       ? [...new Set<CueId>(v.heard.filter((id: CueId) => id in dialogue))]
       : [];
     value.page = range(v.page, 7) ? v.page : 0;
-    value.memories.forEach((m) => {
-      m.burned = m.phase === 2 && m.echoed && m.burned === true;
+    value.memories.forEach((m, i) => {
+      // The burn is an imagined animation, never a permanent saved loss.
+      // Reloading in mid-echo restores the pages and shows the recovery prompt.
+      m.fireSeen = i === 0 && (m.fireSeen === true || m.burned === true);
+      if (i === 0 && m.burned === true) m.echoed = false;
+      m.burned = false;
     });
     return value;
   } catch {
@@ -175,6 +180,15 @@ let sentryHeard = false,
   gazeSoundKey = '';
 const evidencePointer = new T.Vector2();
 const escapeSkip = new EscapeSkipHold();
+let berlinEchoElapsed: number | null = null;
+let berlinEchoVoiced = false;
+let berlinEchoRewound = false;
+function currentBerlinBeat(): BerlinEchoBeat | null {
+  if (state !== 'MemoryDiorama' || current !== 0) return null;
+  if (berlinEchoElapsed !== null) return berlinEchoBeat(berlinEchoElapsed);
+  const p = progress();
+  return p.phase === 2 && p.fireSeen && !p.echoed ? 'recovered' : null;
+}
 let subtitleCard = -1,
   subtitleChangedAt = 0,
   touchUntil = 0,
@@ -204,7 +218,7 @@ const foot = () =>
   !motion &&
   visit.step !== 4;
 const canChangeMode = () => ready && ['HubExploration', 'MemoryDiorama'].includes(state) &&
-  !evidence && !motion && !studyingStove && visit.step !== 4;
+  !evidence && !motion && !studyingStove && berlinEchoElapsed === null && visit.step !== 4;
 const complete = () => visit.memories.every((m) => m.phase === 3);
 const memory = () => memories[current];
 const progress = () => visit.memories[current];
@@ -329,7 +343,7 @@ function heading() {
 function objective() {
   if (touchUntil > time) return touchText;
   if (state === 'MemoryDiorama') {
-    if (progress().echoed) return alternateUntil > time ? line(current === 0 ? (progress().burned ? cards.T24 : cards.T07) : cards.T08) : '';
+    if (progress().echoed) return progress().burned ? '' : alternateUntil > time ? line(current === 0 ? cards.T07 : cards.T08) : '';
     return line(memory().objectives[progress().phase]);
   }
   if (state === 'FamilyVisit' || visit.step >= 4 || arrivalWait > 0 || finalRest > 0) return '';
@@ -369,7 +383,7 @@ function hint() {
     : '';
 }
 function hudHint() {
-  if (paused || evidence || motion || !['HubExploration', 'MemoryDiorama'].includes(state)) return '';
+  if (paused || evidence || motion || berlinEchoElapsed !== null || !['HubExploration', 'MemoryDiorama'].includes(state)) return '';
   // Keep consequences and tactile observations, but don't pin objectives to the screen.
   if (touchUntil > time || alternateUntil > time) return objective();
   if (helpUntil > time) {
@@ -422,6 +436,7 @@ function refresh() {
   });
   lastHint = text;
   caption();
+  ui.memoryEcho(currentBerlinBeat(), lang);
 }
 function cancelHold() {
   held = null;
@@ -438,6 +453,7 @@ function cancelInputs() {
 }
 function setState(s: State) {
   escapeSkip.cancel();
+  if (s !== 'MemoryDiorama') berlinEchoElapsed = null;
   if (notebookOpen) {
     notebookOpen = false;
     sound.visibility(paused || document.hidden);
@@ -522,7 +538,7 @@ function setupTargets() {
   add('family', w.stove, bi('Give her the stove', 'Iabot sa kaniya ang kalan'));
 }
 function candidates() {
-  if (motion || paused || notebookOpen || !ready) return [];
+  if (motion || paused || notebookOpen || berlinEchoElapsed !== null || !ready) return [];
   const byKey = (keys: string[]) => keys.map((key) => targets.get(key)!);
   if (state === 'TitleScreen') return [];
   if (state === 'EducationalSummary')
@@ -556,7 +572,7 @@ function candidates() {
   else if (p.phase === 0) keys.push('cover' + current);
   else if (p.phase < 3) {
     keys.push('clue' + current);
-    if (p.phase === 2) keys.push('hesitate' + current, 'commit' + current, ...(current === 0 ? ['burn0'] : []));
+    if (p.phase === 2) keys.push(...(current === 0 && p.fireSeen ? [] : ['hesitate' + current]), 'commit' + current, ...(current === 0 && !p.fireSeen ? ['burn0'] : []));
   } else if (current === 0) keys.push('clue0');
   return byKey(keys);
 }
@@ -587,7 +603,8 @@ function underPointer() {
 function guides(key: string) {
   if (state === 'MemoryDiorama') {
     const p = progress();
-    if (p.echoed) return key === 'undo' + current;
+    if (p.echoed) return current === 0 && p.burned ? false : key === 'undo' + current;
+    if (p.phase === 2 && current === 0 && p.fireSeen) return key === 'commit0';
     if (p.phase === 2) return key === 'hesitate' + current || key === 'commit' + current;
     return key === (p.phase === 0 ? 'cover' : p.phase === 1 ? 'clue' : 'return') + current;
   }
@@ -654,7 +671,8 @@ function updateTargets() {
               : line(a.label),
       detail: line(a.detail),
       subtle: a.subtle || ['lamp', 'waitPage', 'replaceLid'].includes(a.key),
-      pulse: hintAt >= 0 && time - hintAt < 3 && guides(a.key),
+      pulse: (hintAt >= 0 && time - hintAt < 3 && guides(a.key)) ||
+        (state === 'MemoryDiorama' && current === 0 && !!progress().fireSeen && !progress().echoed && a.key === 'commit0'),
     });
   }
   ui.markers(markers, focusKey, held?.key ?? null, held ? Math.min(1, (time - held.since) / holdSeconds) : 0);
@@ -785,6 +803,8 @@ function startAgain() {
   standing = false;
   restartArmed = false;
   finalRest = arrivalWait = quietFor = alternateUntil = 0;
+  berlinEchoElapsed = null;
+  berlinEchoVoiced = berlinEchoRewound = false;
   try {
     localStorage.removeItem(saveKey);
   } catch {}
@@ -855,7 +875,10 @@ function apply(target: Target) {
       if (!heard(memoryCue(4))) return;
       p.echoed = true;
       p.burned = true;
-      alternateUntil = time + 10;
+      p.fireSeen = true;
+      berlinEchoElapsed = 0;
+      berlinEchoVoiced = berlinEchoRewound = false;
+      alternateUntil = 0;
       sound.play('ember');
       sound.play('paper', .12);
     } else if (key.startsWith('hesitate')) {
@@ -990,6 +1013,31 @@ function tick(dt: number) {
   }
   stage.world.tick(dt);
   speechTick(dt);
+  if (berlinEchoElapsed !== null && state === 'MemoryDiorama' && current === 0) {
+    berlinEchoElapsed += dt;
+    if (!berlinEchoVoiced && berlinEchoElapsed >= BERLIN_ECHO_VOICE_AT) {
+      berlinEchoVoiced = true;
+      // This recorded, bilingual regret line was previously never played.
+      once('B06');
+    }
+    if (!berlinEchoRewound && berlinEchoElapsed >= BERLIN_ECHO_REWIND_AT) {
+      berlinEchoRewound = true;
+      const p = progress();
+      p.echoed = false;
+      p.burned = false;
+      sound.play('rewind');
+      updateArt();
+      save();
+      updateTargets();
+    }
+    if (berlinEchoElapsed >= BERLIN_ECHO_END_AT) {
+      berlinEchoElapsed = null;
+      idle = 0;
+      refresh();
+      updateTargets();
+    }
+  }
+  ui.memoryEcho(currentBerlinBeat(), lang);
   if (firstArrival && state === 'HubExploration') {
     if (age >= 3) once('F01');
     // The revised opening has three cards. Wait for the actual voice/captions
@@ -1134,7 +1182,7 @@ function action(name: string, value?: string) {
       refresh();
       return;
     }
-    if (!ready || paused || !['HubExploration', 'MemoryDiorama'].includes(state) || motion) return;
+    if (!ready || paused || !['HubExploration', 'MemoryDiorama'].includes(state) || motion || berlinEchoElapsed !== null) return;
     const useRecentMemory = state === 'MemoryDiorama' ||
       (visit.step === 0 && visit.memories[current].visited);
     notebookSection = useRecentMemory ? (current === 0 ? 'berlin' : 'hongKong') : 'fort';
@@ -1569,6 +1617,8 @@ function diagnostics() {
     arrivalWait,
     quietFor,
     queued: [...queue],
+    berlinEchoBeat: currentBerlinBeat(),
+    berlinEchoElapsed,
     voice: sound.voiceStatus,
     audio: sound.status,
     audioEvents: { ...sound.events },
@@ -1660,6 +1710,15 @@ if (new URLSearchParams(location.search).has('qa')) {
       setPausedForScreenshot(value: boolean) {
         frozen = value;
         lastFrame = performance.now();
+      },
+      // Opt-in QA only. Drive the exact same in-game target action without
+      // relying on a 3D camera angle in headless software rendering.
+      applyTarget(key: string) {
+        if (!ready) throw Error('Room failed to load');
+        const target = targets.get(key);
+        if (!target || !candidates().includes(target) || speakingFirst())
+          throw Error('Target is not actionable: ' + key);
+        apply(target);
       },
     },
   });

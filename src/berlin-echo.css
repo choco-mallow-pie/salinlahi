@@ -1,0 +1,80 @@
+/* Berlin's imagined manuscript fire: a legible consequence, not a fail screen.
+   Independent of the separate liquid-memory transition renderer. */
+#berlin-echo {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 18px max(20vh, 152px);
+  color: #2f2318;
+}
+#berlin-echo[hidden] { display: none !important; }
+#berlin-echo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 48% 51%, #0000 24%, #080705aa 100%);
+  opacity: .75;
+  pointer-events: none;
+}
+#berlin-echo[data-beat='rewinding']::before { opacity: .33; }
+#berlin-echo[data-beat='recovered']::before { opacity: 0; }
+.berlin-echo-sheet {
+  position: relative;
+  width: min(94vw, 690px);
+  padding: 18px clamp(20px, 3vw, 36px) 19px;
+  border: 1px solid #a68657;
+  background:
+    linear-gradient(111deg, #64452616, transparent 23%, #fff4da10 67%, #70492925),
+    #e4d0a8 url('/textures/journal-paper.webp') center / cover no-repeat;
+  box-shadow: 0 5px 25px #090603ac, inset 0 0 16px #946e3b36;
+  clip-path: polygon(0 1%, 5% 0, 16% 1%, 31% 0, 47% 1%, 64% 0, 85% 1%, 99% 0, 100% 12%, 99% 90%, 100% 99%, 84% 100%, 59% 99%, 38% 100%, 15% 99%, 0 100%);
+  text-align: center;
+}
+.berlin-echo-heading {
+  margin: 0 0 7px;
+  color: #704222;
+  font: 700 12px/1.2 var(--sans);
+  letter-spacing: .1em;
+}
+.berlin-echo-message {
+  margin: 0 auto 10px;
+  max-width: 42ch;
+  font: 600 clamp(22px, 2.4vw, 32px)/1.22 var(--serif);
+  text-wrap: balance;
+  color: #2f2014;
+}
+.berlin-echo-note {
+  display: block;
+  color: #695036;
+  font: 500 12px/1.35 var(--sans);
+}
+#berlin-echo[data-beat='recovered'] {
+  padding-bottom: max(17vh, 128px);
+}
+#berlin-echo[data-beat='recovered'] .berlin-echo-sheet {
+  border-color: #d4b177;
+  box-shadow: 0 4px 20px #09060388, 0 0 13px #d5ab5f42;
+}
+#berlin-echo[data-beat='recovered'] .berlin-echo-heading { color: #6a4d27; }
+#berlin-echo[data-beat='recovered'] .berlin-echo-message { font-size: clamp(20px, 2vw, 27px); }
+@media (max-width: 650px) {
+  #berlin-echo { padding: 0 8px max(23vh, 145px); }
+  #berlin-echo[data-beat='recovered'] { padding-bottom: max(19vh, 135px); }
+  .berlin-echo-sheet { padding: 13px 18px 15px; }
+  .berlin-echo-message { font-size: 22px; }
+  #berlin-echo[data-beat='recovered'] .berlin-echo-message { font-size: 20px; }
+}
+@media (max-height: 550px) {
+  #berlin-echo, #berlin-echo[data-beat='recovered'] { padding-bottom: max(21vh, 85px); }
+  .berlin-echo-sheet { padding-block: 9px 12px; }
+  .berlin-echo-message { font-size: 19px; margin-bottom: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #berlin-echo::before { transition: none; }
+}
+[data-paused='true'] #berlin-echo,
+[data-notebook-open='true'] #berlin-echo { display: none !important; }

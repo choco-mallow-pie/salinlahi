@@ -1,4 +1,6 @@
 import './style.css';
+import './berlin-echo.css';
+import { berlinEchoCopy, type BerlinEchoBeat } from './berlin-echo';
 import './hold-skip.css';
 import { fort, memories, read, type Language } from './history';
 import { cards } from './dialogue';
@@ -222,6 +224,8 @@ export class GameUI {
   private hud: HTMLElement;
   private notebook: HTMLElement;
   private skipRoot: HTMLElement;
+  private echoRoot: HTMLElement;
+  private echoKey = '';
   private hudKey = '';
   private notebookWasOpen = false;
   private nodes = new Map<string, HTMLButtonElement>();
@@ -232,7 +236,7 @@ export class GameUI {
     root.classList.add('game-interface');
     root.style.setProperty('--print-grain', paperGrain());
     root.innerHTML =
-      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div><aside id="journal-hud"></aside><div id="journal-overlay"></div><aside id="dialogue-skip" hidden aria-label="Skip dialogue"><kbd>Esc</kbd><span></span><i aria-hidden="true"></i></aside>';
+      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div><aside id="journal-hud"></aside><div id="journal-overlay"></div><aside id="dialogue-skip" hidden aria-label="Skip dialogue"><kbd>Esc</kbd><span></span><i aria-hidden="true"></i></aside><aside id="berlin-echo" role="status" aria-live="polite" aria-atomic="true" hidden></aside>';
     this.view = root.querySelector('#game-view')!;
     this.header = root.querySelector('#game-header')!;
     this.layer = root.querySelector('#world-markers')!;
@@ -240,6 +244,7 @@ export class GameUI {
     this.hud = root.querySelector('#journal-hud')!;
     this.notebook = root.querySelector('#journal-overlay')!;
     this.skipRoot = root.querySelector('#dialogue-skip')!;
+    this.echoRoot = root.querySelector('#berlin-echo')!;
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
       if (button && !button.disabled) action(button.dataset.action!, button.dataset.value);
@@ -321,6 +326,25 @@ export class GameUI {
     this.skipRoot.querySelector('span')!.textContent =
       lang === 'en' ? 'Hold to skip dialogue' : 'Diinan para lampasan ang diyalogo';
     this.skipRoot.style.setProperty('--skip-progress', (progress * 100).toFixed(1) + '%');
+  }
+
+  memoryEcho(beat: BerlinEchoBeat | null, lang: Language) {
+    const key = beat ? beat + '/' + lang : '';
+    if (this.echoKey === key) return;
+    this.echoKey = key;
+    this.echoRoot.hidden = beat === null;
+    if (!beat) {
+      this.echoRoot.replaceChildren();
+      return;
+    }
+    const copy = berlinEchoCopy(beat, lang);
+    this.echoRoot.dataset.beat = beat;
+    // Fixed bilingual copy: no player-controlled HTML is inserted here.
+    this.echoRoot.innerHTML = '<div class="berlin-echo-sheet">' +
+      '<p class="berlin-echo-heading">' + esc(copy.kicker) + '</p>' +
+      '<p class="berlin-echo-message">' + esc(copy.message) + '</p>' +
+      '<small class="berlin-echo-note">' + esc(copy.note) + '</small>' +
+      '</div>';
   }
 
   caption(speaker: string, text: string) {

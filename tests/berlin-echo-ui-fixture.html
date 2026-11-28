@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Berlin consequence UI QA</title></head>
+<body><main id="ui"></main>
+<script type="module">
+  import { GameUI } from '/src/ui.ts';
+  import { berlinEchoBeat, berlinEchoCopy, BERLIN_ECHO_VOICE_AT, BERLIN_ECHO_REWIND_AT, BERLIN_ECHO_END_AT } from '/src/berlin-echo.ts';
+  const progress = {
+    berlin: { visited: true, phase: 2, echoed: false, fireSeen: true },
+    hongKong: { visited: false, phase: 0, echoed: false },
+    fort: { step: 0, hollow: false }
+  };
+  const model = {
+    state: 'MemoryDiorama', lang: 'en', muted: false, captions: true,
+    hasSave: false, standing: false, walkingMode: false,
+    canChangeMode: false, canReplay: false, showLocation: false,
+    studyingStove: false, locked: false, speed: 1,
+    place: 'Berlin', heading: 'Berlin', objective: '',
+    hint: '', evidenceTitle: '', evidenceText: '', evidenceSource: '',
+    page: 0, paused: false, holdSeconds: .8, notebookReady: false,
+    ready: true, notebookOpen: false, notebookSection: 'berlin', notebookProgress: progress
+  };
+  const ui = new GameUI(document.getElementById('ui'), () => {});
+  ui.render(model);
+  window.__echoQa = {
+    model, beats: {berlinEchoBeat, berlinEchoCopy, BERLIN_ECHO_VOICE_AT, BERLIN_ECHO_REWIND_AT, BERLIN_ECHO_END_AT},
+    show(beat, lang = 'en') { ui.memoryEcho(beat, lang); },
+    pause(value) { model.paused = value; ui.render(model); },
+  };
+</script></body></html>
