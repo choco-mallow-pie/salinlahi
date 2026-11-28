@@ -47,40 +47,62 @@ export function memoryPass() {
         return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x),
                    mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
       }
-      // A breathing, irregular field of vision: not a sepia LUT or a
-      // fixed oval. Only the periphery moves; the object and HUD stay legible.
-      float dreamPhase() { return reduced ? 0. : dreamClock * 1.28; }
-      float dreamRadius(vec2 uv) {
-        vec2 p = (uv - .5) * 2.;
+      // A memory is an unstable patch of vision. The border is deliberately
+      // off-axis: unrelated spatial waves pull ink into lobes and filaments,
+      // with a second layer of drifting mist inside the broken contour.
+      // Evaluate the field once, shared by the two rooms during a match.
+      vec4 dreamField; // distance, warped contour, mist density, ink coverage
+      vec2 dreamFlow;
+      float dreamPhase() { return reduced ? 0. : dreamClock; }
+      void shapeDream(vec2 uv) {
+        vec2 p = (uv-.5)*2.;
         float t = dreamPhase();
-        float r = length(p * vec2(.94, 1.02));
-        float waves = .075 * sin(5.1*p.x + 2.8*p.y + t)
-                    + .046 * sin(3.7*p.y - 4.2*p.x - t*.71)
-                    + .025 * sin(9.1*p.x + 8.3*p.y + t*.53);
-        return r + waves * smoothstep(.30,.95,r) + .055*sin(t);
+        float r = length(p*vec2(.94,1.02));
+        float guard = smoothstep(.28,.72,r);
+        float swell = .18*sin(t*1.07 + .6) + .09*sin(t*.47-1.1);
+        vec2 q = p + guard*vec2(
+          .13*sin(4.1*p.y+1.1*t) + .07*sin(9.2*p.y-.63*t+1.7),
+          .16*sin(3.9*p.x-.79*t+2.1) + .065*cos(10.3*p.x+.92*t));
+        // Large asymmetric tongues; smaller scallops ride on those tongues.
+        // No angular seam and no uniform radial pulse.
+        float large = sin(3.8*q.x + 5.2*q.y + .82*t)
+                    + .68*cos(7.4*q.x - 2.8*q.y - .61*t+1.7);
+        float tear = sin(13.5*q.x+9.2*q.y+.8*large-.53*t)
+                   + .43*cos(23.*q.y-12.*q.x+.73*t);
+        float boxy = max(abs(q.x)*.94, abs(q.y)*1.04);
+        float contour = mix(length(q*vec2(.94,1.02)),boxy,.32)
+                      + guard*(.21*large+.058*tear+swell);
+        // A few long ink fingers approach the middle, but never obscure
+        // the reticle or readable evidence in the central protected area.
+        float ink = smoothstep(.60,1.12,contour)*guard;
+        float vein = sin(14.*q.x - 10.*q.y + 1.9*large + .55*t);
+        float mist = smoothstep(.33,.72,contour)*(1.-smoothstep(.82,1.18,contour));
+        mist *= guard*(.57+.43*smoothstep(-.65,.8,vein));
+        dreamField = vec4(r,contour,mist,ink);
+        dreamFlow = vec2(sin(8.2*q.y+3.7*q.x+1.31*t)+.44*cos(17.*q.x-9.*q.y-.79*t),
+                         cos(6.8*q.x-4.2*q.y-.87*t)+.37*sin(14.*q.y+5.*q.x+.63*t));
       }
       vec3 remembrance(vec3 colour, float room, vec2 uv) {
         if (room < .5) return colour;
         float luma = dot(colour, vec3(.2126, .7152, .0722));
         vec3 muted = mix(vec3(luma), colour, .55);
         muted += (.94*luma + .023) - luma;
-        float shadow = 1. - smoothstep(.10, .68, luma);
-        float light = smoothstep(.33, .92, luma);
-        vec3 shadowInk = room < 1.5 ? vec3(-.025, .014, .054) : vec3(-.016, .038, .018);
-        vec3 paperLight = room < 1.5 ? vec3(.029, .025, .016) : vec3(.052, .029, -.013);
-        muted += shadowInk * shadow + paperLight * light;
-        float r = dreamRadius(uv);
-        // A translucent, luminous haze rolls in just inside the dark edge.
-        float veil = smoothstep(.36,.88,r) * (1.-smoothstep(.92,1.30,r));
-        float breathe = .83 + .17*sin(dreamPhase()*.71 + .8);
-        vec3 mist = room < 1.5 ? vec3(.51,.57,.63) : vec3(.56,.62,.57);
-        muted = mix(muted, mist, .24*veil*breathe);
-        // Broken, soft black corners. No solid overlay, bars or blackout.
-        float rim = smoothstep(.59,1.33,r);
+        float shadow = 1. - smoothstep(.10,.68,luma);
+        float light = smoothstep(.33,.92,luma);
+        vec3 shadowInk = room < 1.5 ? vec3(-.025,.014,.054) : vec3(-.016,.038,.018);
+        vec3 paperLight = room < 1.5 ? vec3(.029,.025,.016) : vec3(.052,.029,-.013);
+        muted += shadowInk*shadow + paperLight*light;
+        float mist = dreamField.z;
+        float ink = dreamField.w;
+        vec3 haze = room < 1.5 ? vec3(.60,.66,.73) : vec3(.64,.70,.61);
+        // Haze is patchy and rolls independently of the black boundary.
+        // A narrow smoky fringe separates the dark lobes from the image.
+        float fringe = smoothstep(.24,.58,ink)*(1.-smoothstep(.64,.94,ink));
+        muted = mix(muted,haze,.49*mist+.10*fringe);
         vec2 p = floor(uv / texel);
         float grain = fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5;
         muted += grain * grainStrength * (.45 + .55 * (1. - abs(2. * luma - 1.)));
-        return clamp(mix(muted, vec3(.008,.011,.014), rim*.94), 0., 1.);
+        return clamp(mix(muted,vec3(.003,.005,.008),ink*.985),0.,1.);
       }
       vec3 grade(vec3 colour, vec3 colourTint, float room) {
         #ifdef TONE_MAPPING
@@ -89,31 +111,45 @@ export function memoryPass() {
         return remembrance(linearToOutputTexel(vec4(colour, 1.)).rgb * colourTint, room, coords);
       }
       vec3 readRoom(sampler2D room, vec2 uv, float blur, vec3 roomTint, float memoryStyle, float hero) {
-        vec3 light=texture2D(room, uv).rgb;
+        // Peripheral refraction and two smeared echoes in a single pass.
+        // Protect the matched object, the centre, and the original camera.
+        float edge = memoryStyle > .5 && hero < .01
+          ? smoothstep(.32,.83,dreamField.x) * (.38+.62*smoothstep(.25,.90,dreamField.y)) : 0.;
+        float motion = reduced ? .28 : 1.;
+        float strength = (.009+.013*dreamDetail)*edge*motion;
+        vec2 shift = dreamFlow*strength;
+        // The transition mask owns the motion of the matched photograph.
+        // Suppress extra refraction at the silhouette, including its samples.
+        vec2 sampleUV = edge > .001 ? clamp(uv+shift,.001,.999) : uv;
+        if (edge > .001 && melt >= 0. && lockedHero) {
+          float hit = max(hero,texture2D(silhouette,sampleUV).r);
+          edge *= 1.-hit;
+          shift *= 1.-hit;
+          sampleUV = clamp(uv+shift,.001,.999);
+        }
+        vec3 light=texture2D(room,sampleUV).rgb;
         if (blur > .12) {
           vec2 d = texel * blur;
           light = light * .30 + .175 * (texture2D(room, uv+d).rgb + texture2D(room, uv-d).rgb
                     + texture2D(room, uv+vec2(d.x,-d.y)).rgb + texture2D(room, uv+vec2(-d.x,d.y)).rgb);
-        }
-        else if (memoryStyle > .5 && hero < .01) {
-          // Two extra reads only in peripheral memory pixels. No additional
-          // render targets/passes and no camera displacement. Slow waves in
-          // the sampling direction create an optical, watery defocus.
-          float edge = smoothstep(.40,.94,dreamRadius(coords));
-          if (edge > .015) {
-            vec2 p = (coords-.5)*2.;
-            float t = dreamPhase();
-            vec2 wave = vec2(sin(4.5*p.y + t), cos(4.*p.x - t*.73));
-            vec2 d = (p + .42*wave) * edge * (.0015 + .0025*dreamDetail);
-            vec3 soft = .5 * (texture2D(room, clamp(uv+d,.001,.999)).rgb
-                           + texture2D(room, clamp(uv-d,.001,.999)).rgb);
-            light = mix(light, soft, edge*.67);
+        } else if (edge > .015) {
+          vec2 smear = (vec2(-dreamFlow.y,dreamFlow.x)*.55+vec2(.38,-.24))*strength;
+          vec2 a = clamp(sampleUV+smear*1.40,.001,.999);
+          vec2 b = clamp(sampleUV-smear*.85-shift*.42,.001,.999);
+          if (melt >= 0. && lockedHero) {
+            a = mix(a,sampleUV,texture2D(silhouette,a).r);
+            b = mix(b,sampleUV,texture2D(silhouette,b).r);
           }
+          vec3 soft = texture2D(room,a).rgb*.58+texture2D(room,b).rgb*.42;
+          light = mix(light,soft,edge*.63);
         }
         return grade(light,roomTint,memoryStyle);
       }
       void main() {
         vec2 uv = coords;
+        dreamField = vec4(0.);
+        dreamFlow = vec2(0.);
+        if (memoryRoom > .5 || (melt >= 0. && sourceMemoryRoom > .5)) shapeDream(uv);
         float hero = melt >= 0. && lockedHero ? texture2D(silhouette, uv).r : 0.;
         float distanceToProp=length((uv-anchor)*vec2(aspect,1.));
         float keepSharp=melt<0. ? 1.-smoothstep(.13,.42,distanceToProp) : hero;

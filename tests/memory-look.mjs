@@ -73,7 +73,7 @@ try {
       quad.material.map=tex;quad.material.needsUpdate=true;
       const row=document.createElement('div');row.className='row';document.querySelector('#review').append(row);
       const a=renderPhoto(0);panel(row,name+' / original capture');
-      const b=renderPhoto(room);panel(row,name+' / memory grade');
+      const b=renderPhoto(room);panel(row,name+' / liquid memory');
       let diff=0,satA=0,satB=0,min=255,max=0;
       for(let i=0;i<a.length;i+=4){
         diff+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
@@ -92,7 +92,9 @@ try {
         }
         return sum/n;
       }
-      const breath=renderPhoto(room,1.23);
+      const driftRow=document.createElement('div');driftRow.className='row';document.querySelector('#review').append(driftRow);
+      const breath=renderPhoto(room,1.23);panel(driftRow,name+' / 1.23 seconds');
+      renderPhoto(room,3.4);panel(driftRow,name+' / 3.4 seconds');
       const reducedA=renderPhoto(room,0,true),reducedB=renderPhoto(room,2,true);
       const presentLater=renderPhoto(0,3);
       const liteA=renderPhoto(room,0,false,.55),liteB=renderPhoto(room,1.23,false,.55);
@@ -102,6 +104,18 @@ try {
         liteRimMotion:delta(liteA,liteB,r=>r>.82&&r<1.25)});
       tex.dispose();
     }
+    const flat=new T.DataTexture(new Uint8Array([160,160,160,255]),1,1);
+    flat.colorSpace=T.SRGBColorSpace;flat.needsUpdate=true;
+    quad.material.map=flat;quad.material.needsUpdate=true;
+    const maskFrame=renderPhoto(1,0);
+    const asymmetry=[];
+    // The warped mask must vary strongly around an equal-radius ring.
+    for(let i=0;i<48;i++){
+      const a=i*Math.PI*2/48,x=Math.round((.5+.43*Math.cos(a))*w),y=Math.round((.5+.43*Math.sin(a))*h);
+      const j=4*(y*w+x);asymmetry.push((maskFrame[j]+maskFrame[j+1]+maskFrame[j+2])/3);
+    }
+    const angularRange=Math.max(...asymmetry)-Math.min(...asymmetry);
+    flat.dispose();
     composer.dispose();
     pass.dispose();
 
@@ -172,13 +186,14 @@ try {
         fovError:Math.abs(fov-camera.fov),mix,sourceStyle,targetStyle,released,adjusted:stage.matchAdjusted});
     }
     realComposer.dispose();realPass.dispose();renderer.dispose();
-    return {grades,transitions};
+    return {grades,transitions,angularRange};
   });
   assert.deepEqual(errors,[]);
+  assert.ok(result.angularRange>80,JSON.stringify(result));
   for(const g of result.grades){
     assert.ok(g.meanRgbChange>4 && g.chromaRatio<.95 && g.lumaRange>55,JSON.stringify(g));
     assert.equal(g.restoreError,0);
-    assert.ok(g.rimMotion>2 && g.liteRimMotion>2,JSON.stringify(g));
+    assert.ok(g.rimMotion>20 && g.liteRimMotion>20,JSON.stringify(g));
     assert.equal(g.centreMotion,0);
     assert.equal(g.reducedMotion,0);
     assert.equal(g.presentMotion,0);
