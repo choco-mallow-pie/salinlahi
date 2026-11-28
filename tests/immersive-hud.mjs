@@ -6,11 +6,16 @@ import { createServer } from 'vite';
 import * as THREE from 'three';
 import ts from 'typescript';
 
-const cameraSource = await readFile(new URL('../src/camera.ts', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(cameraSource, {
+const compile = source => ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText.replace(/from ['"]three['"]/, 'from ' + JSON.stringify(import.meta.resolve('three')));
-const { CameraRig } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
+const asModule = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
+const matchSource = await readFile(new URL('../src/match-view.ts', import.meta.url), 'utf8');
+const matchModule = asModule(compile(matchSource));
+const cameraSource = await readFile(new URL('../src/camera.ts', import.meta.url), 'utf8');
+const compiled = compile(cameraSource).replace(/from ['"]\.\/match-view['"]/, 'from ' + JSON.stringify(matchModule));
+const { CameraRig } = await import(asModule(compiled));
+const { matchView, safeMatchArrival, walkable } = await import(matchModule);
 const vec = (x,y,z) => new THREE.Vector3(x,y,z);
 const art = {
   anchors: { seat:vec(0,1.94,3),seatLook:vec(.18,1.04,-.4) },
@@ -35,6 +40,54 @@ for (const room of [0,1,2]) {
   assert.ok(Number.isFinite(camera.quaternion.w));
   console.log('Standing spawn and walking passed in room',room);
 }
+// Four directions, multiple noncanonical viewing angles. Validate that the
+// same points on a cloned prop project to the same pixels before/after.
+const sourceProps = [new THREE.Group(), new THREE.Group()];
+const targetProps = [new THREE.Group(), new THREE.Group()];
+const geometry = new THREE.BoxGeometry(.38,.012,.48);
+const material = new THREE.MeshBasicMaterial();
+for(let i=0;i<2;i++){
+  sourceProps[i].position.set(i?1.31:-.43,.982,i?.32:.1);
+  sourceProps[i].rotation.y=i?.12:-.17;
+  targetProps[i].position.set(art.rooms[i+1].position.x+(i?-.7:-.55),1.01,-.43);
+  targetProps[i].rotation.y=i?-.12:.14;
+  sourceProps[i].scale.setScalar(i?1.18:1.13);
+  targetProps[i].scale.copy(sourceProps[i].scale);
+  sourceProps[i].add(new THREE.Mesh(geometry,material));
+  targetProps[i].add(new THREE.Mesh(geometry,material));
+}
+let checked=0;
+for(let id=0;id<2;id++) for(const entering of [true,false]){
+  const source=entering?sourceProps[id]:targetProps[id], target=entering?targetProps[id]:sourceProps[id];
+  const room=entering?id+1:0;
+  for(const standing of [true,false]) for(const offset of [-.32,.27]){
+    camera.position.copy(source.position).add(new THREE.Vector3(offset,standing?.65:1.02,1.82));
+    camera.lookAt(source.position.clone().add(new THREE.Vector3(.035,0,-.02)));
+    camera.fov=standing?54:46;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    const points=[new THREE.Vector3(-.16,0,-.22),new THREE.Vector3(.16,0,.22),new THREE.Vector3(.02,0,.04)];
+    const before=points.map(p=>source.localToWorld(p.clone()).project(camera));
+    const match=matchView(camera,source,target);
+    assert.ok(match.start.eye.distanceTo(camera.position)<1e-9);
+    assert.ok(match.start.rotation.angleTo(camera.quaternion)<1e-7);
+    camera.position.copy(match.arrival.eye);camera.quaternion.copy(match.arrival.rotation);
+    camera.fov=match.arrival.fov;camera.updateMatrixWorld(true);
+    for(let j=0;j<points.length;j++) assert.ok(before[j].distanceTo(target.localToWorld(points[j].clone()).project(camera))<1e-8);
+    const rotation=camera.quaternion.clone(), eye=camera.position.clone(), fov=camera.fov;
+    rig.adoptMatchView(room,standing);
+    for(let frame=0;frame<30;frame++) rig.update(standing?'foot':room?'memory':'seat',1/30,room,null);
+    assert.ok(camera.position.distanceTo(eye)<1e-8,'post-match camera position');
+    assert.ok(camera.quaternion.angleTo(rotation)<1e-7,'post-match camera rotation');
+    assert.equal(camera.fov,fov,'post-match FOV');
+    checked++;
+  }
+}
+const invalid={eye:new THREE.Vector3(art.rooms[2].position.x-9,1.65,-9),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.6,.5,0)),fov:54};
+const rotation=invalid.rotation.clone();
+assert.equal(safeMatchArrival(invalid,art,2),true);
+assert.ok(walkable(art,2,invalid.eye.x,invalid.eye.z));
+assert.ok(invalid.rotation.angleTo(rotation)<1e-7);
+assert.equal(invalid.fov,54);
+console.log(checked+' exact camera transfers, both perspectives, no drift after release; unsafe landing keeps rotation and FOV.');
 const main = await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 assert.match(main,/standing = true;\s*rig\.spawnStanding\(visit\.room\)/);
 assert.match(main,/if \(capture && foot\(\)\) lock\(\)/);

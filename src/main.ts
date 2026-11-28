@@ -689,7 +689,6 @@ function match(id: number, incoming: boolean) {
   if (id !== 0 && id !== 1) return;
   if (incoming) visit.memories[id].visited = true;
   if (!incoming && autoReturn) justFinished = true;
-  rig.matchPan(incoming);
   visit.record = false;
   restartArmed = false;
   autoReturn = false;
@@ -701,7 +700,7 @@ function match(id: number, incoming: boolean) {
   entering = incoming;
   current = id;
   soundMoved = false;
-  updateArt();
+  // Freeze the exact visible source before changing its visited prop appearance.
   save();
   stage.letter.mesh.visible = false;
   stage.startMatch(id, incoming, reducedMotion.matches, standing);
@@ -898,16 +897,16 @@ function framing(): Framing {
 }
 function tick(dt: number) {
   if (paused) return;
-  stage.world.tick(dt);
   if (state === 'MatchTransition') {
-    if (!soundMoved && age >= 1.5) {
+    if (!soundMoved && age >= 1.0) {
       soundMoved = true;
       sound.play(entering ? (current === 0 ? 'tram' : 'harbor') : 'sentry');
       sound.location(entering ? current + 1 : 0, visit.memories[0].phase === 3);
     }
     if (stage.updateMatch(age)) {
       visit.room = entering ? current + 1 : 0;
-      if (standing) rig.standFromCamera(stage.room);
+      rig.adoptMatchView(stage.room, standing);
+      updateArt();
       if (entering) memoryEntry();
       else {
         visit.returnAfter = null;
@@ -921,6 +920,7 @@ function tick(dt: number) {
     }
     return;
   }
+  stage.world.tick(dt);
   speechTick(dt);
   if (firstArrival && state === 'HubExploration') {
     if (age >= 3) once('F01');
@@ -1421,6 +1421,7 @@ function diagnostics() {
     markers,
     matchProgress: stage.matchProgress,
     matchMix: stage.matchMix,
+    matchAdjusted: stage.matchAdjusted,
     motion,
     evidence: !!evidence,
     cue: currentCue,

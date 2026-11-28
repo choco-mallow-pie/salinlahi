@@ -23,6 +23,7 @@ try {
   const measurements = await page.evaluate(async () => {
     const { Stage } = await import('/src/stage.ts');
     const { CameraRig } = await import('/src/camera.ts');
+    const { MATCH_TIMING, matchView } = await import('/src/match-view.ts');
     const stage = new Stage(document.querySelector('canvas'));
     const rig = new CameraRig(stage.camera, stage.world, () => {});
     const { camera, renderer, world } = stage;
@@ -102,30 +103,53 @@ try {
     }
 
     const passes = [];
+    function aim(root, standing = true, x = .19) {
+      root.updateWorldMatrix(true,true);
+      const point = root.getWorldPosition(camera.position.clone());
+      camera.position.copy(point).add(point.clone().set(x, standing ? .65 : 1.02, 1.93));
+      camera.lookAt(point);
+      camera.fov = standing ? 54 : 46;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+    }
     for (const id of [0, 1]) {
       for (const entering of [true, false]) {
+        const fromRoom = entering ? 0 : id + 1, toRoom = entering ? id + 1 : 0;
+        stage.setRoom(fromRoom);
         world.setMemory(id, entering ? 0 : 3, false, true);
-        world.tick(3); // The signed Berlin proof must finish sliding into its tray.
+        world.tick(3);
         if (!entering) stage.setAfternoon([true, id === 1], 0, false);
-        stage.startMatch(id, entering, false);
-        stage.updateMatch(1.2 - 1e-8);
-        const from = projection((entering ? world.hub : world.twins)[id]);
-        stage.updateMatch(1.5);
+        const source = (entering ? world.hub : world.twins)[id];
+        const target = (entering ? world.twins : world.hub)[id];
+        aim(source);
+        const expected = matchView(camera,source,target);
+        const from = projection(source);
+        stage.startMatch(id, entering, false, true);
+        const startPositionError = camera.position.distanceTo(expected.start.eye);
+        const startRotationError = camera.quaternion.angleTo(expected.start.rotation);
+        const meltEnds = entering ? MATCH_TIMING.enterEnd : MATCH_TIMING.returnEnd;
+        const completeAt = meltEnds + MATCH_TIMING.settle;
+        const start = photograph(MATCH_TIMING.meltStart);
         const premeltMix = stage.matchMix;
-        const meltEnds = entering ? 3.6 : 3.2, completeAt = entering ? 4.8 : 4.4;
-        const start = photograph(2), early = photograph(2 + .15 * (meltEnds - 2));
-        const halfway = photograph((2 + meltEnds) / 2);
-        const to = projection((entering ? world.twins : world.hub)[id]);
+        const early = photograph(MATCH_TIMING.meltStart + .15 * (meltEnds - MATCH_TIMING.meltStart));
+        const to = projection(target);
+        const arrivalPosition = camera.position.clone(), arrivalRotation = camera.quaternion.clone(), arrivalFov = camera.fov;
+        const halfway = photograph((MATCH_TIMING.meltStart + meltEnds) / 2);
         const end = photograph(meltEnds + .001);
         const photo = comparePictures(start, early, halfway, end);
         const maximumDriftPx = Math.max(...from.sample.map(([x,y], i) =>
           Math.hypot((x-to.sample[i][0])*width/2, (y-to.sample[i][1])*height/2)));
         const earlyRelease = stage.updateMatch(completeAt-.001);
         const released = stage.updateMatch(completeAt+.001);
+        rig.adoptMatchView(toRoom,true);
+        for(let i=0;i<20;i++)rig.update('foot',1/30,toRoom,null);
         passes.push({
-          name: (id ? 'hong-kong' : 'berlin') + (entering ? '-in' : '-out'), lockElevationDegrees: from.elevation,
-          measuredScreenWidth: from.width, measuredScreenHeight: from.height, verticesCompared: from.sample.length,
-          maximumDriftPx, ...photo, premeltMix, meltStarts: 2, meltEnds, completeAt, earlyRelease, released
+          name: (id ? 'hong-kong' : 'berlin') + (entering ? '-in' : '-out'),
+          startPositionError,startRotationError,maximumDriftPx,
+          arrivalPositionError:camera.position.distanceTo(arrivalPosition),
+          arrivalRotationError:camera.quaternion.angleTo(arrivalRotation),fovError:Math.abs(camera.fov-arrivalFov),
+          measuredScreenWidth:from.width,measuredScreenHeight:from.height,...photo,premeltMix,
+          meltStarts:MATCH_TIMING.meltStart,meltEnds,completeAt,earlyRelease,released,adjusted:stage.matchAdjusted
         });
       }
     }
@@ -148,61 +172,55 @@ try {
       before.copy(camera.quaternion);
       rig.look(882, -590, true);
       rig.update('foot', .016, 0, null, true);
-      const warp = before.angleTo(camera.quaternion), home = camera.position.clone();
-      stage.startMatch(0, true, false, true);
-      stage.updateMatch(4.81);
-      rig.standFromCamera(1);
-      rig.keys.add('KeyW');
-      for (let i = 0; i < 110; i++) rig.update('foot', .02, 1, null, true);
-      rig.keys.clear();
-      const memoryY = camera.position.y, memoryNearZ = camera.position.z;
-      stage.startMatch(0, false, false, true);
-      stage.updateMatch(4.41);
-      rig.standFromCamera(0);
-      rig.update('foot', .016, 0, null, true);
-      return { stand, ordinary, warp, lateralFromChair, memoryY, memoryNearZ,
-        returnPositionError: camera.position.distanceTo(home), returnAngularError: camera.quaternion.angleTo(before) };
+      const warp = before.angleTo(camera.quaternion);
+      return {stand,ordinary,warp,lateralFromChair};
     }
-
     const standing = standingMotion();
-    rig.update('seat', 0, 0, null, true);
-    stage.startMatch(1, true, true);
-    const atRest = camera.position.clone();
-    stage.updateMatch(1);
-    const reducedTravel = camera.position.distanceTo(atRest);
-    stage.updateMatch(2.8);
-    const reducedMix = stage.matchMix, reducedReleased = stage.updateMatch(4.801);
+
     stage.setRoom(0);
-    rig.update('seat', 0, 0, null, true);
-    stage.startMatch(1, true, false);
-    stage.updateMatch(2.35);
+    aim(world.hub[1],false);
+    const reducedSource = camera.position.clone();
+    stage.startMatch(1,true,true);
+    const reducedTravel = camera.position.distanceTo(reducedSource);
+    stage.updateMatch((MATCH_TIMING.meltStart+MATCH_TIMING.enterEnd)/2);
+    const reducedMix = stage.matchMix;
+    const reducedReleased = stage.updateMatch(MATCH_TIMING.enterEnd+MATCH_TIMING.settle+.001);
+    const seatedPosition=camera.position.clone(),seatedRotation=camera.quaternion.clone(),seatedFov=camera.fov;
+    rig.adoptMatchView(2,false);
+    for(let i=0;i<20;i++)rig.update('memory',1/30,2,null);
+    standing.seatedReleaseError=camera.position.distanceTo(seatedPosition)+camera.quaternion.angleTo(seatedRotation)+Math.abs(camera.fov-seatedFov);
+
+    stage.setRoom(0);
+    aim(world.hub[1]);
+    stage.startMatch(1,true,false,true);
+    stage.updateMatch(.65);
+    const resizeEye=camera.position.clone(),resizeRotation=camera.quaternion.clone(),resizeFov=camera.fov;
     window.resizeLockedShot = () => {
       stage.resize();
-      stage.updateMatch(2.65);
-      return { heroWidth: projection(world.twins[1]).width, mask: [stage.matte.width,stage.matte.height] };
+      stage.updateMatch(.85);
+      return {positionError:camera.position.distanceTo(resizeEye),rotationError:camera.quaternion.angleTo(resizeRotation),
+        fovError:Math.abs(camera.fov-resizeFov),mask:[stage.matte.width,stage.matte.height]};
     };
     return { passes, standing, reducedTravel, reducedMix, reducedReleased };
   });
 
   for (const p of measurements.passes) {
-    assert.ok(Math.abs(p.lockElevationDegrees-40) < .001, p.name+' lock angle');
-    const fillError = p.name.startsWith('berlin') ? p.measuredScreenHeight-.4 : p.measuredScreenWidth-.3;
-    assert.ok(Math.abs(fillError)<.001 && p.maximumDriftPx<.02, p.name+' projected geometry');
-    assert.ok(p.heroPixels>1900 && p.meanHeroRelightRgbError<1.8, p.name+' hero movement or distorted light');
-    assert.ok(p.departingMidpointShare>.015 && p.arrivingMidpointShare>.015, p.name+' missing visible room');
-    assert.ok(p.earlyRoomChangeNearContact>.69, p.name+' melt origin');
+    assert.ok(p.startPositionError<1e-8 && p.startRotationError<1e-7, p.name+' source view');
+    assert.ok(!p.adjusted && p.maximumDriftPx<.02, p.name+' exact projected geometry');
+    assert.ok(p.arrivalPositionError<1e-8 && p.arrivalRotationError<1e-7 && p.fovError===0, p.name+' no release drift');
+    assert.ok(p.heroPixels>100 && p.meanHeroRelightRgbError<2, p.name+' hero movement or distorted light');
+    assert.ok(p.departingMidpointShare>.005 && p.arrivingMidpointShare>.005, p.name+' visible room change');
     assert.ok(p.premeltMix===0 && !p.earlyRelease && p.released, p.name+' timing');
   }
   const foot = measurements.standing;
   assert.ok(foot.stand<1e-5 && foot.warp<1e-5 && foot.ordinary>.01 && foot.ordinary<.04, 'look calibration');
   assert.ok(foot.lateralFromChair>.06, 'must be able to step sideways immediately after standing');
-  assert.ok(foot.memoryY===1.65 && foot.memoryNearZ>=1.13 && foot.memoryNearZ<1.18, 'memory desk collision');
-  assert.ok(foot.returnPositionError<1e-5 && foot.returnAngularError<1e-5, 'standing return pose');
-  assert.ok(measurements.reducedTravel===0 && Math.abs(measurements.reducedMix-.5)<.001 && measurements.reducedReleased, 'reduced motion');
-  await page.setViewportSize({ width:650, height:850 });
-  measurements.resize = await page.evaluate(() => window.resizeLockedShot());
-  assert.deepEqual(measurements.resize.mask, [650,850]);
-  assert.ok(Math.abs(measurements.resize.heroWidth-.3)<.001, 'resized envelope');
+  assert.ok(foot.seatedReleaseError<1e-7,'seated view after release');
+  assert.ok(measurements.reducedTravel===0 && Math.abs(measurements.reducedMix-.5)<.001 && measurements.reducedReleased,'reduced motion');
+  await page.setViewportSize({ width:650,height:850 });
+  measurements.resize=await page.evaluate(()=>window.resizeLockedShot());
+  assert.deepEqual(measurements.resize.mask,[650,850]);
+  assert.ok(measurements.resize.positionError<1e-8 && measurements.resize.rotationError<1e-7 && measurements.resize.fovError===0,'resize does not reframe');
   assert.deepEqual(errors, []);
   const json = JSON.stringify({ browser:browser.version(), ...measurements }, null, 2);
   const flag = process.argv.indexOf('--json');

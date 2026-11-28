@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { WorldArt } from './world';
+import { walkable, type Shot } from './match-view';
 
 export type Framing = 'title' | 'opening' | 'seat' | 'foot' | 'memory' | 'inspect' | 'desk' | 'stove' | 'family' | 'empty';
 const { clamp, degToRad, radToDeg } = T.MathUtils;
@@ -25,7 +26,9 @@ export class CameraRig {
   private pitch = 0;
   private panX = 0;
   private panY = 0;
-  private fortPan = new T.Vector2();
+  private seatedArrival: (Shot & { room: number }) | null = null;
+  private footFov = 54;
+  private footRoll = 0;
   private distance = 0;
   private walkRoom = 0;
   private rise = 2;
@@ -60,7 +63,9 @@ export class CameraRig {
     this.pitch = Math.asin(this.dir.y);
     this.panX = 0;
     this.panY = 0;
-    this.fortPan.set(0, 0);
+    this.seatedArrival = null;
+    this.footFov = 54;
+    this.footRoll = 0;
     this.distance = 0;
     this.keys.clear();
   }
@@ -84,6 +89,8 @@ export class CameraRig {
 
   standFromCamera(room = 0) {
     this.walkRoom = room;
+    this.footFov = 54;
+    this.footRoll = 0;
     const { x, z } = this.camera.position;
     if (this.passable(x, z)) this.walk.set(x, 1.65, z);
     else if (room) this.walk.set(this.art.rooms[room].position.x + .07, 1.65, 1.95);
@@ -115,31 +122,30 @@ export class CameraRig {
     this.panX = 0;
     this.panY = 0;
     this.hasMouse = false;
+    this.seatedArrival = null;
   }
-  matchPan(entering: boolean) {
-    if (entering) {
-      this.fortPan.set(this.panX,this.panY);
-      this.resetPan();
+  /** Adopt the actual matched shot rather than re-spawning or fitting a preset. */
+  adoptMatchView(room: number, standing: boolean) {
+    this.resetPan();
+    this.rise = 2;
+    this.keys.clear();
+    this.distance = 0;
+    if (standing) {
+      this.walkRoom = room;
+      this.walk.copy(this.camera.position);
+      this.euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+      this.pitch = this.euler.x;
+      this.yaw = this.euler.y;
+      this.footRoll = this.euler.z;
+      this.footFov = this.camera.fov;
     } else {
-      this.panX = this.fortPan.x;
-      this.panY = this.fortPan.y;
-      this.hasMouse = false;
+      this.seatedArrival = { room, eye: this.camera.position.clone(),
+        rotation: this.camera.quaternion.clone(), fov: this.camera.fov };
     }
   }
 
   private passable(x: number, z: number) {
-    if (this.walkRoom) {
-      // Both memory desks face an open aisle. Keep the standing eye clear of the
-      // tabletop, the walls and the waiting patient, including on a diagonal.
-      const localX = x - this.art.rooms[this.walkRoom].position.x;
-      return Math.abs(localX) <= 1.94 && z >= 1.13 && z <= 2.87;
-    }
-    const b = this.art.bounds,
-      r = 0.19;
-    if (x < b.minX + r || x > b.maxX - r || z < b.minZ + r || z > b.maxZ - r) return false;
-    return !this.art.colliders.some(
-      (c) => Math.abs(x - c.x) < c.w * 0.5 + r && Math.abs(z - c.z) < c.d * 0.5 + r
-    );
+    return walkable(this.art, this.walkRoom, x, z);
   }
   private move(dt: number) {
     const f = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'));
@@ -165,12 +171,19 @@ export class CameraRig {
     const a = this.art.anchors;
     const camera = this.camera;
     let fov = 48;
+    const inherited = this.seatedArrival && this.seatedArrival.room === room &&
+      (frame === 'seat' || frame === 'memory') ? this.seatedArrival : null;
     if (frame === 'foot') {
       if (this.walkRoom !== room) this.standFromCamera(room);
       this.move(dt);
       this.eye.copy(this.walk);
-      this.desired.setFromEuler(this.euler.set(this.pitch, this.yaw, 0, 'YXZ'));
-      fov = 54;
+      this.desired.setFromEuler(this.euler.set(this.pitch, this.yaw, this.footRoll, 'YXZ'));
+      fov = this.footFov;
+    } else if (inherited) {
+      this.eye.copy(inherited.eye);
+      this.desired.copy(inherited.rotation).multiply(
+        this.openingRotation.setFromEuler(this.euler.set(this.panY, this.panX, 0, 'YXZ')));
+      fov = inherited.fov;
     } else {
       if (frame === 'title') {
         this.eye.copy(a.title);
@@ -239,8 +252,8 @@ export class CameraRig {
     }
     // Preserve both sides of the writing table on narrower desktop windows.
     const preferredAspect = frame === 'memory' ? 1.38 : frame === 'seat' ? 1.49 : 1.15;
-    if (frame !== 'foot') fov = fittedFov(fov, camera.aspect, preferredAspect);
-    const lifting = frame === 'seat' && this.rise < 2;
+    if (frame !== 'foot' && !inherited) fov = fittedFov(fov, camera.aspect, preferredAspect);
+    const lifting = frame === 'seat' && !inherited && this.rise < 2;
     if (lifting) {
       this.rise = Math.min(2, this.rise + dt);
       const t = T.MathUtils.smootherstep(this.rise, 0, 2);

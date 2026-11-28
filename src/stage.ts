@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { fittedFov, memoryView } from './camera';
+import { MATCH_TIMING, matchView, safeMatchArrival, type Shot } from './match-view';
 import { buildWorld } from './world';
 import { print } from './art-print';
 import { memoryPass } from './parchment';
@@ -191,77 +191,17 @@ function foldingLetter() {
   };
 }
 
-type Shot = { eye: T.Vector3; rotation: T.Quaternion; fov: number };
 type Match = {
   fromRoom: number;
   toRoom: number;
-  source: T.Object3D;
-  target: T.Object3D;
-  local: Shot;
-  contact: T.Vector3;
   start: Shot;
-  locked: Shot;
   arrival: Shot;
-  wide: Shot;
+  anchor: T.Vector2;
+  adjusted: boolean;
   reduced: boolean;
   captured: boolean;
   layer: number;
 };
-
-function framed(eye: T.Vector3, at: T.Vector3, fov: number): Shot {
-  return { eye, rotation: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(eye, at, up)), fov };
-}
-
-// Measure the real geometry in the prop's coordinates. The same local camera works
-// when the printer has moved the proof into the tray or the facsimile sits askew.
-function measureLock(root: T.Object3D, proof: boolean, aspect: number) {
-  root.updateWorldMatrix(true, true);
-  const inverse = root.matrixWorld.clone().invert();
-  const matrix = new T.Matrix4(), bounds = new T.Box3();
-  const points: T.Vector3[] = [];
-  root.traverseVisible(node => {
-    if (!(node instanceof T.Mesh)) return;
-    const pos = node.geometry.getAttribute('position');
-    matrix.multiplyMatrices(inverse, node.matrixWorld);
-    for (let i = 0; i < pos.count; i++) {
-      const point = v3().fromBufferAttribute(pos, i).applyMatrix4(matrix);
-      bounds.expandByPoint(point);
-      points.push(point);
-    }
-  });
-  const center = bounds.getCenter(v3());
-  const contact = v3(center.x, bounds.min.y, T.MathUtils.lerp(center.z, bounds.max.z, .97));
-  const radians = T.MathUtils.degToRad(40);
-  const direction = v3(0, Math.sin(radians), Math.cos(radians));
-  const axis = proof ? v3(0, direction.z, -direction.y) : v3(1, 0, 0);
-  const projected = points.map(p => {
-    p.sub(center);
-    return [p.dot(axis), p.dot(direction)] as const;
-  });
-  const fov = 60;
-  const span = 2 * Math.tan(T.MathUtils.degToRad(fov / 2)) * (proof ? 1 : aspect);
-  const fraction = proof ? .4 : .3;
-  let near = 0, far = bounds.getSize(v3()).length() * Math.max(9, 5 / aspect);
-  for (let i = 0; i < 18; i++) {
-    const distance = (near + far) / 2;
-    let min = Infinity, max = -Infinity;
-    for (const [axis, depth] of projected) {
-      const coordinate = axis / Math.max(.001, distance - depth);
-      min = Math.min(min, coordinate);
-      max = Math.max(max, coordinate);
-    }
-    if (max - min > span * fraction) near = distance;
-    else far = distance;
-  }
-  return { local: framed(center.clone().addScaledVector(direction, (near + far) / 2), center, fov), contact };
-}
-
-function inWorld(local: Shot, prop: T.Object3D, shot: Shot) {
-  prop.updateWorldMatrix(true, false);
-  shot.eye.copy(local.eye).applyMatrix4(prop.matrixWorld);
-  prop.getWorldQuaternion(shot.rotation).multiply(local.rotation);
-  shot.fov = local.fov;
-}
 
 export class Stage {
   readonly scene = new T.Scene();
@@ -315,8 +255,7 @@ export class Stage {
   private matteMaterial = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, fog: false, toneMapped: false });
   private black = new T.Color(0);
   private match: Match | null = null;
-  private returnView: Shot | null = null;
-  private leftStanding = false;
+  matchAdjusted = false;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly quality: RenderProfile = FULL_QUALITY) {
     this.renderer = new T.WebGLRenderer({ canvas, antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' });
@@ -375,6 +314,7 @@ export class Stage {
     this.composer.addPass(this.pass);
     this.pass.uniforms.outgoing.value = this.outgoing.texture;
     this.pass.uniforms.silhouette.value = this.matte.texture;
+    this.pass.uniforms.grainStrength.value = quality.name === 'lite' ? .016 : .026;
     this.setRoom(0);
     this.resize();
   }
@@ -393,19 +333,14 @@ export class Stage {
     this.pass.uniforms.aspect.value = w / h;
     this.pass.uniforms.texel.value.set(1 / this.outgoing.width, 1 / this.outgoing.height);
     this.air.material.uniforms.resolution.value = h * dpr;
-    if (this.match) {
-      const m = this.match;
-      const framing = measureLock(m.source, m.layer === 8, w / h);
-      m.local = framing.local;
-      m.contact.copy(framing.contact);
-      if (m.captured && this.pass.uniforms.melt.value >= 0) this.capture(m);
-    }
+    if (this.match?.captured) this.capture(this.match);
   }
 
   setRoom(room: number) {
     this.match = null;
     this.matchMix = 0;
     this.matchProgress = 0;
+    this.matchAdjusted = false;
     this.roomPass.enabled = true;
     this.pass.uniforms.melt.value = -1;
     this.pass.uniforms.focus.value = 0;
@@ -514,6 +449,7 @@ export class Stage {
     }
     this.air.position.x = x;
     this.pass.uniforms.tint.value.fromArray(mood.tint);
+    this.pass.uniforms.memoryRoom.value = room;
     this.cold = 0;
     this.renderer.shadowMap.needsUpdate = true;
   }
@@ -550,36 +486,15 @@ export class Stage {
     this.recalcShadowsUntil = performance.now() / 1000 + 1.3;
   }
 
-  startMatch(id: number, entering: boolean, reducedMotion: boolean, standing = false) {
+  startMatch(id: number, entering: boolean, reducedMotion: boolean, _standing = false) {
     this.paperGrip.visible = false;
     const home = this.world.hub[id], twin = this.world.twins[id];
     const trigger = entering ? home : twin, destination = entering ? twin : home;
     const fromRoom = entering ? 0 : id + 1, toRoom = entering ? id + 1 : 0;
-    const start = { eye: this.camera.position.clone(), rotation: this.camera.quaternion.clone(), fov: this.camera.fov };
-    if (entering) {
-      this.returnView = start;
-      this.leftStanding = standing;
-    }
-    const { local, contact } = measureLock(trigger, id === 0, this.camera.aspect);
-    const locked = { eye: v3(), rotation: new T.Quaternion(), fov: local.fov };
-    const arrival = { eye: v3(), rotation: new T.Quaternion(), fov: local.fov };
-    inWorld(local, trigger, locked);
-    inWorld(local, destination, arrival);
-    let wide: Shot;
-    if (entering) {
-      const eye = v3(), at = v3();
-      memoryView(this.world.rooms[toRoom].position.x, eye, at, standing);
-      wide = framed(eye, at, standing ? 54 : fittedFov(40, this.camera.aspect, 1.38));
-    } else {
-      const a = this.world.anchors;
-      if (this.returnView && this.leftStanding === standing) wide = this.returnView;
-      else {
-        const eye = a.seat.clone();
-        if (standing) eye.y = 1.65;
-        wide = framed(eye, a.seatLook, standing ? 54 : fittedFov(48, this.camera.aspect, 1.49));
-      }
-    }
-    this.match = { fromRoom, toRoom, source: trigger, target: destination, local, contact, start, locked, arrival, wide,
+    const { start, arrival, anchor } = matchView(this.camera, trigger, destination);
+    const adjusted = safeMatchArrival(arrival, this.world, toRoom);
+    this.matchAdjusted = adjusted;
+    this.match = { fromRoom, toRoom, start, arrival, anchor, adjusted,
       reduced: reducedMotion, captured: false, layer: 8 + id };
     this.matchProgress = 0;
     this.matchMix = 0;
@@ -587,14 +502,14 @@ export class Stage {
     this.pass.uniforms.focus.value = 0;
     this.pass.uniforms.relight.value = 0;
     this.pass.uniforms.reduced.value = reducedMotion;
+    this.pass.uniforms.lockedHero.value = !adjusted;
   }
 
-  private pose(a: Shot, b: Shot, k: number) {
-    this.camera.position.lerpVectors(a.eye, b.eye, k);
-    this.camera.quaternion.slerpQuaternions(a.rotation, b.rotation, k);
-    const fov = T.MathUtils.lerp(a.fov, b.fov, k);
-    if (this.camera.fov !== fov) {
-      this.camera.fov = fov;
+  private pose(shot: Shot) {
+    this.camera.position.copy(shot.eye);
+    this.camera.quaternion.copy(shot.rotation);
+    if (this.camera.fov !== shot.fov) {
+      this.camera.fov = shot.fov;
       this.camera.updateProjectionMatrix();
     }
     this.camera.updateMatrixWorld(true);
@@ -602,27 +517,27 @@ export class Stage {
 
   private capture(m: Match) {
     if (this.room !== m.fromRoom) this.applyRoom(m.fromRoom);
-    inWorld(m.local, m.source, m.locked);
-    inWorld(m.local, m.target, m.arrival);
-    this.pose(m.locked, m.locked, 1);
-    const anchor = m.contact.clone().applyMatrix4(m.source.matrixWorld).project(this.camera);
-    this.pass.uniforms.anchor.value.set(.5 + anchor.x * .5, .5 + anchor.y * .5);
+    this.pose(m.start);
+    this.pass.uniforms.anchor.value.copy(m.anchor);
     this.pass.uniforms.sourceTint.value.copy(this.pass.uniforms.tint.value);
+    this.pass.uniforms.sourceMemoryRoom.value = m.fromRoom;
 
     const oldTarget = this.renderer.getRenderTarget();
     const oldLayers = this.camera.layers.mask;
     this.renderer.setRenderTarget(this.outgoing);
     this.renderer.render(this.scene, this.camera);
-    this.camera.layers.set(m.layer);
-    this.scene.overrideMaterial = this.matteMaterial;
-    this.scene.background = this.black;
-    this.renderer.setRenderTarget(this.matte);
-    this.renderer.render(this.scene, this.camera);
-    this.scene.background = this.roomColour;
-    this.scene.overrideMaterial = null;
-    this.camera.layers.mask = oldLayers;
+    if (!m.adjusted) {
+      this.camera.layers.set(m.layer);
+      this.scene.overrideMaterial = this.matteMaterial;
+      this.scene.background = this.black;
+      this.renderer.setRenderTarget(this.matte);
+      this.renderer.render(this.scene, this.camera);
+      this.scene.background = this.roomColour;
+      this.scene.overrideMaterial = null;
+      this.camera.layers.mask = oldLayers;
+    }
     this.applyRoom(m.toRoom);
-    this.pose(m.arrival, m.arrival, 1);
+    this.pose(m.arrival);
     this.renderer.setRenderTarget(this.composer.readBuffer);
     this.renderer.render(this.scene, this.camera);
     this.renderer.setRenderTarget(oldTarget);
@@ -633,31 +548,20 @@ export class Stage {
   updateMatch(elapsed: number) {
     const m = this.match;
     if (!m) return true;
-    const lockTime = 1.2, meltStart = 2;
-    const meltEnd = m.toRoom ? 3.6 : 3.2;
-    const releaseStart = meltEnd + .3;
-    const end = releaseStart + .9;
+    const meltEnd = m.toRoom ? MATCH_TIMING.enterEnd : MATCH_TIMING.returnEnd;
+    const end = meltEnd + MATCH_TIMING.settle;
     this.matchProgress = clamp(elapsed / end, 0, 1);
-    if (elapsed < lockTime) {
-      inWorld(m.local, m.source, m.locked);
-      this.pose(m.start, m.locked, m.reduced ? 0 : T.MathUtils.smootherstep(elapsed, 0, lockTime));
-      return false;
-    }
     if (!m.captured) this.capture(m);
-    this.matchMix = clamp((elapsed - meltStart) / (meltEnd - meltStart), 0, 1);
+    this.matchMix = clamp((elapsed - MATCH_TIMING.meltStart) / (meltEnd - MATCH_TIMING.meltStart), 0, 1);
     this.pass.uniforms.relight.value = smoothstep(this.matchMix, 0, 1);
-    this.pass.uniforms.focus.value = m.reduced ? 0 : smoothstep(elapsed, lockTime, 1.5) * (1 - smoothstep(elapsed, releaseStart, end));
-    if (elapsed < releaseStart) {
+    this.pass.uniforms.focus.value = 0;
+    if (elapsed < end) {
       this.pass.uniforms.melt.value = this.matchMix;
       return false;
     }
     this.pass.uniforms.melt.value = -1;
     this.roomPass.enabled = true;
-    const k = m.reduced ? 1 : T.MathUtils.smootherstep(elapsed, releaseStart, end);
-    this.pose(m.arrival, m.wide, k);
-    const contact = tmpContact.copy(m.contact).applyMatrix4(m.target.matrixWorld).project(this.camera);
-    this.pass.uniforms.anchor.value.set(.5 + contact.x * .5, .5 + contact.y * .5);
-    if (elapsed < end) return false;
+    // The camera is already at the arrival pose. No release/dolly movement.
     this.match = null;
     return true;
   }

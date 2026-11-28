@@ -332,7 +332,7 @@ try {
   await state('EducationalSummary');
   await shot('historical-record');
   assert.equal((await visit()).page, 0);
-  assert.equal((await visit()).heard.length, 18);
+  assert.equal((await visit()).heard.length, 16);
   for (let i = 1; i < 8; i++) {
     await hold('bookRight', { proxy: true, keyboard: i % 2 === 0 });
     assert.equal((await visit()).page, i);
