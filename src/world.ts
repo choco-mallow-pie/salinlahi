@@ -53,6 +53,10 @@ export type WorldArt = {
   tick(dt: number): void;
 };
 
+// Place the Berlin proof the same distance from the accessible desk edges
+// as its Fort Santiago counterpart. This preserves close standing views.
+const berlinProofRest = { x: -1.045, y: 1.01, z: .24, yaw: -.17 };
+
 function titleProof(parent: T.Group) {
   const root = group(parent);
   const page = sheet(root, 'title-proof', 0.367, 0.494, 0, 0.004, 0, 0.009);
@@ -263,8 +267,8 @@ export function buildWorld(scene: T.Scene): WorldArt {
     const twin = o.clone(true);
     rooms[i + 1].add(twin);
     twin.scale.copy(o.scale);
-    twin.position.set(i === 0 ? -0.55 : -0.7, 1.006, -0.43);
-    twin.rotation.y = i === 0 ? 0.14 : -0.12;
+    twin.position.set(i === 0 ? berlinProofRest.x : -0.7, i === 0 ? berlinProofRest.y : 1.006, i === 0 ? berlinProofRest.z : -0.43);
+    twin.rotation.y = i === 0 ? berlinProofRest.yaw : -0.12;
     return twin;
   });
 
@@ -453,8 +457,12 @@ export function buildWorld(scene: T.Scene): WorldArt {
       0.125 + 0.428 * read - 0.285 * sent
     );
     loan.rotation.set(0.7 * arc(read), -0.06 + 0.12 * read - 0.13 * sent, 0);
-    twins[0].position.set(-0.55 + 1.41 * sent, 1.01 + 0.029 * sent + 0.186 * arc(sent), -0.43 + 0.581 * sent);
-    twins[0].rotation.set(0.12 * arc(sent), 0.14 - 0.14 * sent, -0.03 * arc(sent));
+    twins[0].position.set(
+      T.MathUtils.lerp(berlinProofRest.x, .86, sent),
+      T.MathUtils.lerp(berlinProofRest.y, 1.039, sent) + .186 * arc(sent),
+      T.MathUtils.lerp(berlinProofRest.z, .151, sent)
+    );
+    twins[0].rotation.set(.12 * arc(sent), berlinProofRest.yaw * (1 - sent), -.03 * arc(sent));
     tray.rotation.y = -0.06 * (1 - sent);
     drawerFront.position.z = 0.289 - 0.039 * stow + 0.226 * arc(stow);
     edges.visible = stow > 0.6;
@@ -607,7 +615,9 @@ export function buildWorld(scene: T.Scene): WorldArt {
       homeProof.material = print(phase === 3 ? 'proof-signed' : visited ? 'title-proof' : 'proof-back');
       curled.material = print(phase === 3 ? 'proof-signed' : 'title-proof');
     }
-    hub[id].rotation.y = visited ? 0 : id === 0 ? -0.17 : 0.12;
+    // The proof remains at the same yaw before and after its first visit.
+    // Its material can change while the room is hidden; its alignment cannot.
+    hub[id].rotation.y = id === 0 ? berlinProofRest.yaw : visited ? 0 : 0.12;
     if (!visited && phase === 0) lifts[id] = reads[id] = deliveries[id] = retreats[id] = 0;
     tick(0);
   }

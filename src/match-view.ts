@@ -10,7 +10,10 @@ export function walkable(art: NavigationArt, room: number, x: number, z: number)
     const localX = x - art.rooms[room].position.x;
     if (Math.abs(localX) > 3.12 || z < -1.62 || z > 2.87) return false;
     // The memories have open aisles on both sides of their desks.
-    if (Math.abs(localX) < 1.455 + radius && z > -.795 - radius && z < 1.13) return false;
+    // Berlin's visible desktop ends at z=.795. The older 1.13 limit
+    // also rejected eyes in the clear aisle and forced a false camera jump.
+    const front = room === 1 ? .795 + radius : 1.13;
+    if (Math.abs(localX) < 1.455 + radius && z > -.795 - radius && z < front) return false;
     if (room === 1 && Math.abs(localX - 1.65) < .5 && Math.abs(z + 1.02) < .5) return false;
     return true;
   }
