@@ -1603,6 +1603,11 @@ kbd {
   justify-content: space-between;
   align-items: center;
 }
+.pause-page .restart-visit {
+  color: #7d3528;
+  font: 500 14px/1.45 var(--sans);
+  text-align: left;
+}
 [data-paused='true'] #game-view {
   z-index: 9;
 }

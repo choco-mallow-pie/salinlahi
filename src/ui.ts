@@ -162,7 +162,8 @@ function pauseMenu(v: View) {
     <h1 id="pause-title">${en ? 'Paused' : 'Nakahinto'}</h1>
     <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
     <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
-    <button type="button" data-action="pause" id="resume-pause">${en ? 'Resume' : 'Magpatuloy'} <kbd>Esc</kbd></button></div></section>`;
+    <button type="button" data-action="pause" id="resume-pause">${en ? 'Resume' : 'Magpatuloy'} <kbd>Esc</kbd></button>
+    <button type="button" data-action="start-over" class="restart-visit">${en ? 'Clear progress and start over' : 'Burahin ang progreso at magsimula muli'}</button></div></section>`;
 }
 export class GameUI {
   private root: HTMLElement;

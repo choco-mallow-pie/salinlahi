@@ -1015,6 +1015,26 @@ function lock() {
   }
 }
 function action(name: string, value?: string) {
+  if (name === 'start-over') {
+    if (!paused) return;
+    if (!window.confirm(tr(
+      'Clear your saved story progress and start over? This cannot be undone. Your settings will be kept.',
+      'Burahin ang na-save na progreso ng kuwento at magsimula muli? Hindi ito mababawi. Mananatili ang iyong mga setting.'
+    ))) return;
+    try {
+      localStorage.removeItem(saveKey);
+    } catch {
+      window.alert(tr(
+        'Could not clear saved progress. Check your browser storage permissions and try again.',
+        'Hindi mabura ang progreso. Suriin ang pahintulot sa storage ng browser at subukang muli.'
+      ));
+      return;
+    }
+    // Reload instead of resetting selected fields: discard all transient
+    // scene, transition, input and audio state from an interrupted visit.
+    window.location.reload();
+    return;
+  }
   if (state === 'TitleScreen') sound.prime();
   else if (!paused && name !== 'speed') sound.unlock();
   if (name === 'pause') {

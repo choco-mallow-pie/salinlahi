@@ -19,7 +19,7 @@ The renderer requests a high-performance WebGL GPU in either mode. Enable hardwa
 
 Hold the mouse button on an object for 0.8 seconds to act. Release early to cancel. The arrow keys focus visible objects and holding Space activates the focused object. Drag the desk view to look around. Press G to stand or sit, use WASD to walk and hold E to act while looking at an object. The standing view has a look-speed adjustment.
 
-L switches English and Filipino, C toggles captions, and M toggles sound. P pauses. The pause menu offers 0.5, 0.8 or 1.2 second holds and a look-speed slider. In either memory, hold the proof or the envelope to return to Fort Santiago. Partly explored rooms, completed choices and heard dialogue persist in this browser after reloading.
+L switches English and Filipino, C toggles captions, and M toggles sound. P pauses. The pause menu offers 0.5, 0.8 or 1.2 second holds, a look-speed slider, and **Clear progress and start over** (confirmation required; preferences are retained). In either memory, hold the proof or the envelope to return to Fort Santiago. Partly explored rooms, completed choices and heard dialogue persist in this browser after reloading.
 
 Set the pen down to begin. After examining the hidden evidence, look at either destination to hear Rizal weigh its cost. The Berlin drawer and Hong Kong bell each create a different afternoon that stays as you left it. Reopen the drawer or lift the ledger to undo it. In the cell, writing, folding, finding the stove’s hollow, tucking the poem, closing the lid and the handoff each have their own physical action. The family leaves before the notebook becomes available. Its eight pages turn at your pace.
 ## Screenplay and design
