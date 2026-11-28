@@ -105,15 +105,23 @@ function holdButton(key: string, label: string) {
 }
 function title(v: View) {
   const en = v.lang === 'en';
-  const prompt = read(cards.T00, v.lang).split('\n')[1];
-  return `<section class="opening-note" aria-labelledby="game-title"><h1 id="game-title">Salinlahi</h1>
-    ${
-      !v.ready
-        ? `<span>${en ? 'Opening the room…' : 'Binubuksan ang silid…'}</span>`
-        : v.hasSave
-          ? primary('begin', en ? 'Resume your visit' : 'Ituloy ang pagdalaw')
-          : holdButton('pen', prompt)
-    }</section>`;
+  return `<section class="main-menu" aria-labelledby="game-title">
+    <div class="menu-masthead">${sun()}<span>CHOCO MALLOW PIE <i></i> ${en ? 'PRESENTS' : 'INIHARAP'}</span></div>
+    <div class="menu-content">
+      <div class="menu-kicker"><span></span>${en ? 'An interactive historical experience' : 'Isang interaktibong karanasang pangkasaysayan'}</div>
+      <h1 id="game-title">Salinlahi<span>Ang Unang Pilipino</span></h1>
+      <div class="menu-divider" aria-hidden="true"><i></i><b></b><i></i></div>
+      <p class="menu-intro">${en ? 'Enter the last afternoon of José Rizal. Discover the memories, choices and words that live on.' : 'Pasukin ang huling hapon ni José Rizal. Tuklasin ang mga alaala, pasya at salitang nananatili.'}</p>
+      <nav class="menu-actions" aria-label="${en ? 'Main menu' : 'Pangunahing menu'}">
+        <button type="button" class="menu-choice menu-new" id="new-game" data-action="new-game" ${v.ready ? '' : 'disabled'}><span class="menu-index">01</span><span class="menu-label"><strong>${en ? 'New Game' : 'Bagong Laro'}</strong><small>${en ? 'Begin the afternoon' : 'Simulan ang hapon'}</small></span>${icon('arrow')}</button>
+        <button type="button" class="menu-choice" id="begin" data-action="begin" ${v.ready && v.hasSave ? '' : 'disabled'}><span class="menu-index">02</span><span class="menu-label"><strong>${en ? 'Continue' : 'Magpatuloy'}</strong><small>${v.hasSave ? (en ? 'Resume your saved visit' : 'Ituloy ang na-save na pagdalaw') : (en ? 'No saved visit' : 'Walang na-save na pagdalaw')}</small></span>${icon('arrow')}</button>
+        <button type="button" class="menu-choice" id="menu-settings" data-action="settings"><span class="menu-index">03</span><span class="menu-label"><strong>${en ? 'Settings' : 'Mga Setting'}</strong><small>${en ? 'Language, audio & controls' : 'Wika, tunog at mga kontrol'}</small></span>${icon('arrow')}</button>
+      </nav>
+      ${!v.ready ? `<p class="menu-loading" role="status"><i></i>${en ? 'Preparing the experience…' : 'Inihahanda ang karanasan…'}</p>` : ''}
+    </div>
+    <footer class="menu-footer"><div><span>${en ? 'LIFE AND WORKS OF RIZAL' : 'BUHAY AT MGA AKDA NI RIZAL'}</span><small>${en ? 'A historical reconstruction' : 'Isang rekonstruksiyong pangkasaysayan'}</small></div><span class="menu-folio">1896</span></footer>
+    <div class="menu-scene-caption"><span class="menu-scene-rule"></span><div><small>${en ? 'THE LAST AFTERNOON' : 'ANG HULING HAPON'}</small><strong>Fort Santiago</strong><span>${en ? 'Manila · 29 December 1896' : 'Maynila · 29 Disyembre 1896'}</span></div></div>
+  </section>`;
 }
 const recordCards = [cards.T15, cards.T16, cards.T17, cards.T18, cards.T19, cards.T20, cards.T21, cards.T22];
 const recordSources = [
@@ -158,12 +166,21 @@ function summary(v: View) {
 }
 function pauseMenu(v: View) {
   const en = v.lang === 'en';
+  const titleScreen = v.state === 'TitleScreen';
   return `<section class="pause-shade"><div role="dialog" aria-modal="true" aria-labelledby="pause-title" class="pause-page">
-    <h1 id="pause-title">${en ? 'Paused' : 'Nakahinto'}</h1>
-    <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
-    <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
-    <button type="button" data-action="pause" id="resume-pause">${en ? 'Resume' : 'Magpatuloy'} <kbd>Esc</kbd></button>
-    <button type="button" data-action="start-over" class="restart-visit">${en ? 'Clear progress and start over' : 'Burahin ang progreso at magsimula muli'}</button></div></section>`;
+    <div class="settings-heading"><span>${en ? 'SALINLAHI / PREFERENCES' : 'SALINLAHI / MGA KAGUSTUHAN'}</span><h1 id="pause-title">${en ? 'Settings' : 'Mga Setting'}</h1><p>${en ? 'Make the experience your own.' : 'Iangkop ang karanasan sa iyong kagustuhan.'}</p></div>
+    <div class="settings-group"><h2>${en ? 'Experience' : 'Karanasan'}</h2>
+      <div class="setting-row"><span>${en ? 'Language' : 'Wika'}</span><button type="button" class="setting-toggle" data-action="lang" aria-label="${en ? 'Switch to Filipino' : 'Lumipat sa Ingles'}">${en ? 'English' : 'Filipino'}</button></div>
+      <div class="setting-row"><span>${en ? 'Sound' : 'Tunog'}</span><button type="button" class="setting-toggle" data-action="mute" aria-pressed="${!v.muted}">${v.muted ? (en ? 'Off' : 'Patay') : (en ? 'On' : 'Bukas')}</button></div>
+      <div class="setting-row"><span>${en ? 'Subtitles' : 'Mga subtitle'}</span><button type="button" class="setting-toggle" data-action="captions" aria-pressed="${v.captions}">${v.captions ? (en ? 'On' : 'Bukas') : (en ? 'Off' : 'Patay')}</button></div>
+    </div>
+    <div class="settings-group"><h2>${en ? 'Controls' : 'Mga kontrol'}</h2>
+      <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
+      <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
+    </div>
+    <div class="settings-group settings-save"><h2>${en ? 'Saved progress' : 'Na-save na progreso'}</h2><p>${en ? 'Your preferences are kept when you restart.' : 'Mananatili ang iyong mga setting kapag nagsimula muli.'}</p>
+    <button type="button" data-action="start-over" class="restart-visit">${en ? 'Clear progress and start over' : 'Burahin ang progreso at magsimula muli'}</button></div>
+    <button type="button" data-action="pause" id="resume-pause">${titleScreen ? (en ? 'Back to main menu' : 'Bumalik sa menu') : (en ? 'Resume' : 'Magpatuloy')} <kbd>Esc</kbd></button></div></section>`;
 }
 export class GameUI {
   private root: HTMLElement;
@@ -250,13 +267,15 @@ export class GameUI {
         <span class="input-hints">${arrival ? '' : v.standing ? '<kbd>WASD</kbd> ' + tr('Walk · Hold E to act', 'Maglakad · Diinan ang E') : icon('mouse') + ' ' + tr('Hold to act', 'Diinan para kumilos') + '<i></i><kbd>← →</kbd> ' + tr('Focus', 'Pumili') + ' <kbd>Space</kbd>'}</span>${controls}</footer>
         <p class="idle-hint" hidden></p></section>`;
     }
-    if (v.paused && !this.view.contains(document.activeElement))
-      this.view.querySelector<HTMLElement>('#resume-pause')?.focus({ preventScroll: true });
-    else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
+    if (v.paused) {
+      const previous = activeId ? this.view.querySelector<HTMLElement>('#' + CSS.escape(activeId)) :
+        activeAction ? this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]') : null;
+      (previous ?? this.view.querySelector<HTMLElement>('#resume-pause'))?.focus({ preventScroll: true });
+    } else if (v.state === 'TitleScreen' && activeId === 'resume-pause') {
+      this.view.querySelector<HTMLElement>('#menu-settings')?.focus({ preventScroll: true });
+    } else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
     else if (activeAction)
-      this.view
-        .querySelector<HTMLElement>('[data-action="' + activeAction + '"]')
-        ?.focus({ preventScroll: true });
+      this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]')?.focus({ preventScroll: true });
     this.hint(v.hint);
   }
 

@@ -405,7 +405,6 @@ function setupTargets() {
       pin: new T.Vector3(),
     });
   }
-  add('pen', w.pen, bi('Set the pen down', 'Ibaba ang pluma'));
   add('restart', w.pen, cards.T23);
   add('notebook', w.notebook, cards.T14, bi('Hold to open the cover', 'Diinan para buksan ang pabalat'));
   add('bookLeft', w.bookLeaves[0], bi('Turn the left page', 'Buklatin ang kaliwang pahina'));
@@ -451,7 +450,7 @@ function setupTargets() {
 function candidates() {
   if (motion || paused || !ready) return [];
   const byKey = (keys: string[]) => keys.map((key) => targets.get(key)!);
-  if (state === 'TitleScreen') return saved ? [] : byKey(['pen']);
+  if (state === 'TitleScreen') return [];
   if (state === 'EducationalSummary')
     return byKey([
       'hub0',
@@ -663,7 +662,7 @@ function begin() {
       arrivalWait = 10;
     }
   }
-  if (resumed) rig.update(framing(), 0, stage.room, null, true);
+  if (resumed || reducedMotion.matches) rig.update(framing(), 0, stage.room, null, true);
   save();
   refresh();
 }
@@ -721,17 +720,13 @@ function startAgain() {
   rig.reset();
   updateArt(true);
   setState('TitleScreen');
-  rig.update('opening', 0, 0, null, true);
+  rig.update('title', 0, 0, null, true);
 }
 function apply(target: Target) {
   if (!candidates().includes(target) || speakingFirst()) return;
   idle = 0;
   cancelHold();
   const key = target.key;
-  if (key === 'pen') {
-    begin();
-    return;
-  }
   if (key.startsWith('hub')) {
     match(Number(key.slice(-1)), true);
     return;
@@ -873,7 +868,7 @@ function apply(target: Target) {
   updateTargets();
 }
 function framing(): Framing {
-  if (state === 'TitleScreen') return 'opening';
+  if (state === 'TitleScreen') return 'title';
   if (evidence || studyingStove) return 'inspect';
   if (state === 'FamilyVisit' && visit.step === 4) return 'family';
   if (visit.step === 5 && visit.room === 0) return visit.notebookReady && foot() ? 'foot' : 'empty';
@@ -1033,6 +1028,22 @@ function action(name: string, value?: string) {
     // Reload instead of resetting selected fields: discard all transient
     // scene, transition, input and audio state from an interrupted visit.
     window.location.reload();
+    return;
+  }
+  if (name === 'new-game') {
+    if (state !== 'TitleScreen' || paused || !ready) return;
+    if (saved && !window.confirm(tr(
+      'Start a new game? Your existing story progress will be replaced. Your settings will be kept.',
+      'Magsimula ng bagong laro? Papalitan ang naunang progreso. Mananatili ang iyong mga setting.'
+    ))) return;
+    saved = null;
+    visit = fresh();
+    updateArt(true);
+    begin();
+    return;
+  }
+  if (name === 'settings') {
+    if (state === 'TitleScreen' && !paused) action('pause');
     return;
   }
   if (state === 'TitleScreen') sound.prime();
@@ -1244,8 +1255,14 @@ function controls() {
     keyboardKey = el.dataset.marker ?? null;
   });
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
-    if (e.code === 'KeyP' || (paused && e.code === 'Escape')) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (paused && e.code === 'Escape') {
+      if (!e.repeat) action('pause');
+      e.preventDefault();
+      return;
+    }
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    if (e.code === 'KeyP') {
       if (!e.repeat) action('pause');
       e.preventDefault();
       return;
@@ -1292,8 +1309,7 @@ function controls() {
       const key =
         proxy ??
         keyboardKey ??
-        (locked() ? underPointer() : focusKey) ??
-        (state === 'TitleScreen' && !saved ? 'pen' : null);
+        (locked() ? underPointer() : focusKey);
       if (key) {
         e.preventDefault();
         startHold(key, 'keyboard', e.code, -1, !!proxy || state === 'TitleScreen');
@@ -1436,7 +1452,7 @@ async function boot() {
     rig.sensitivity = speed;
     stage.world.setFort(0, false, !!saved, -1);
     stage.world.tick(3);
-    rig.update('opening', 0, 0, null, true);
+    rig.update('title', 0, 0, null, true);
     await stage.warmup();
     setupTargets();
     ready = true;

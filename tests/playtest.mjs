@@ -180,10 +180,9 @@ try {
   await waitFor(() => !!window.__salinlahi);
   startTime = Date.now();
   await shot('title');
-  await marker('pen').click();
-  await nap(250);
-  assert.equal((await snap()).state, 'TitleScreen');
-  await hold('pen');
+  assert.equal(await marker('pen').count(), 0);
+  assert.equal(await button('begin').isDisabled(), true);
+  await button('new-game').click();
   startTime = Date.now();
   await state('HubExploration');
   await waitFor(() => window.__salinlahi.snapshot().voice.playing);

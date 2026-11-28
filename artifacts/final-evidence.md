@@ -14,7 +14,7 @@ The test exercised 18 distinct spoken cues and decoded all 36 English and Filipi
 
 At 390 × 844 pixels, the two Filipino subtitle cards for F06 displayed for about three seconds each, within the viewport.
 
-The timed route uses real audio playback and scripted intervals for looking around. The revisit run includes both alternatives, extra journeys, a language change, a pause and a reload. Below, time ends when the player can open the notebook. The record can be read indefinitely.
+The timed route (recorded before the title-menu overhaul) uses real audio playback and scripted intervals for looking around. The revisit run includes both alternatives, extra journeys, a language change, a pause and a reload. Below, time ends when the player can open the notebook. The record can be read indefinitely.
 
 | Measured from setting down the pen | Family receives the stove | Notebook offered |
 | --- | --- | --- |
