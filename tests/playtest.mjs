@@ -174,6 +174,9 @@ async function restoreVisit() {
   await page.reload();
   await waitFor(() => !!window.__salinlahi);
   await button('begin').click();
+  assert.equal((await snap()).standing, true);
+  await page.keyboard.press('KeyG');
+  await waitFor(() => !window.__salinlahi.snapshot().standing && !window.__salinlahi.snapshot().locked);
 }
 try {
   await page.goto(url + (url.includes('?') ? '&' : '?') + 'qa=1');
@@ -185,17 +188,18 @@ try {
   await button('new-game').click();
   startTime = Date.now();
   await state('HubExploration');
+  assert.equal((await snap()).standing, true);
   await waitFor(() => window.__salinlahi.snapshot().voice.playing);
   assert.equal((await snap()).cue, 'F01');
   if (explore) {
-    await button('pause').click();
+    await page.keyboard.press('KeyP');
     const pausedAt = (await snap()).voice.elapsed;
     await page.locator('#hold-duration').selectOption('0.5');
     await nap(600);
     assert(Math.abs(pausedAt - (await snap()).voice.elapsed) < 0.1);
     await page.keyboard.press('Escape');
     assert.equal((await snap()).holdSeconds, 0.5);
-    await button('mode').click();
+    if (!(await snap()).locked) await button('lock').click();
     await waitFor(() => window.__salinlahi.snapshot().standing && window.__salinlahi.snapshot().locked);
     await nap(350);
     const before = (await snap()).walk;
@@ -203,8 +207,9 @@ try {
     await nap(400);
     await page.keyboard.up('KeyA');
     assert.notDeepEqual((await snap()).walk, before);
-    await page.keyboard.press('KeyG');
   }
+  await page.keyboard.press('KeyG');
+  await waitFor(() => !window.__salinlahi.snapshot().standing && !window.__salinlahi.snapshot().locked);
   await waitFor(() => !window.__salinlahi.snapshot().firstArrival);
   await look(7);
   await shot('fort-afternoon');

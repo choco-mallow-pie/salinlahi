@@ -65,6 +65,23 @@ export class CameraRig {
     this.keys.clear();
   }
 
+  /** Spawn at eye height, facing the desk, not at the menu camera. */
+  spawnStanding(room = 0) {
+    this.reset();
+    this.walkRoom = room;
+    if (room) {
+      memoryView(this.art.rooms[room].position.x, this.walk, this.at, true);
+    } else {
+      const a = this.art.anchors;
+      this.walk.copy(a.seat).setY(1.65);
+      this.walk.z = clamp(a.seat.z - .65, this.art.bounds.minZ + .2, this.art.bounds.maxZ - .2);
+      this.at.copy(a.seatLook);
+    }
+    this.dir.copy(this.at).sub(this.walk).normalize();
+    this.yaw = Math.atan2(-this.dir.x, -this.dir.z);
+    this.pitch = clamp(Math.asin(this.dir.y), -1.22, 1.14);
+  }
+
   standFromCamera(room = 0) {
     this.walkRoom = room;
     const { x, z } = this.camera.position;

@@ -179,6 +179,7 @@ let active: Target[] = [],
   targets = new Map<string, Target>(),
   markers: Marker[] = [],
   lastHint = '';
+let helpUntil = 0;
 let frozen = false,
   freeze: { state: State; age: number } | null = null;
 const frameTimes: number[] = [];
@@ -192,6 +193,8 @@ const foot = () =>
   !evidence &&
   !motion &&
   visit.step !== 4;
+const canChangeMode = () => ready && ['HubExploration', 'MemoryDiorama'].includes(state) &&
+  !evidence && !motion && !studyingStove && visit.step !== 4;
 const complete = () => visit.memories.every((m) => m.phase === 3);
 const memory = () => memories[current];
 const progress = () => visit.memories[current];
@@ -333,8 +336,23 @@ function hint() {
     ? line(state === 'HubExploration' ? cards.T04 : current === 0 ? cards.T05 : cards.T06)
     : '';
 }
+function hudHint() {
+  if (paused || evidence || motion || !['HubExploration', 'MemoryDiorama'].includes(state)) return '';
+  // Keep consequences and tactile observations, but don't pin objectives to the screen.
+  if (touchUntil > time || alternateUntil > time) return objective();
+  if (helpUntil > time) {
+    const relevant = candidates().filter(a => guides(a.key)).map(a => line(a.label));
+    if (relevant.length) return relevant.join(' / ') + '\n' +
+      tr('Look at the object and hold to act.', 'Tumingin sa bagay at diinan para kumilos.');
+    if (visit.notebookReady && state === 'HubExploration') return line(cards.T14);
+    return objective() || line(state === 'HubExploration' ? cards.T04 : current === 0 ? cards.T05 : cards.T06);
+  }
+  if (state === 'HubExploration' && firstArrival && age < 5 && !currentCue)
+    return tr('WASD to move · Mouse to look · Hold E to interact', 'WASD para gumalaw · Mouse para lumingon · Diinan ang E');
+  return hint();
+}
 function refresh() {
-  const text = hint();
+  const text = hudHint();
   ui.render({
     state,
     lang,
@@ -342,6 +360,10 @@ function refresh() {
     captions,
     hasSave: !!saved,
     standing: foot(),
+    walkingMode: standing,
+    canChangeMode: canChangeMode(),
+    canReplay: !!lastCue && !currentCue && heard(lastCue),
+    showLocation: age < 5 && ['HubExploration', 'MemoryDiorama'].includes(state),
     studyingStove,
     locked: locked(),
     speed,
@@ -379,12 +401,13 @@ function setState(s: State) {
   state = s;
   age = 0;
   idle = 0;
+  helpUntil = 0;
   focusKey = null;
   hintAt = -1;
   gazeSoundKey = '';
   evidence = null;
   cancelInputs();
-  if (!foot() && locked()) document.exitPointerLock();
+  if (!foot() && s !== 'MatchTransition' && locked()) document.exitPointerLock();
   ui.markers([], null, null, 0);
   markers = [];
   active = [];
@@ -622,7 +645,7 @@ function resumeUnfinished() {
   if (p >= 2) once(memoryCue(3));
   if (p === 3) once(memoryCue(4), memoryCue(5));
 }
-function begin() {
+function begin(capture = false) {
   if (state !== 'TitleScreen') return;
   if (!ready) {
     pendingBegin = true;
@@ -633,7 +656,8 @@ function begin() {
   if (resumed) sound.unlock();
   else sound.beginAfternoon();
   silence();
-  rig.reset();
+  standing = true;
+  rig.spawnStanding(visit.room);
   rig.sensitivity = speed;
   current = Math.max(0, visit.room - 1);
   stage.setRoom(visit.room);
@@ -662,9 +686,10 @@ function begin() {
       arrivalWait = 10;
     }
   }
-  if (resumed || reducedMotion.matches) rig.update(framing(), 0, stage.room, null, true);
+  if (foot() || resumed || reducedMotion.matches) rig.update(framing(), 0, stage.room, null, true);
   save();
   refresh();
+  if (capture && foot()) lock();
 }
 function match(id: number, incoming: boolean) {
   if (id !== 0 && id !== 1) return;
@@ -988,7 +1013,8 @@ function tick(dt: number) {
       cancelHold();
     else if (time - held.since >= holdSeconds) apply(target);
   }
-  const text = hint();
+  if (age >= 5 && age - dt < 5) ui.hideLocation();
+  const text = hudHint();
   if (text !== lastHint) {
     lastHint = text;
     ui.hint(text);
@@ -1039,7 +1065,7 @@ function action(name: string, value?: string) {
     saved = null;
     visit = fresh();
     updateArt(true);
-    begin();
+    begin(true);
     return;
   }
   if (name === 'settings') {
@@ -1094,36 +1120,46 @@ function action(name: string, value?: string) {
     }
     return;
   }
-  if (paused) return;
-  if (name === 'begin' && saved) {
-    begin();
-    return;
-  }
-  if (!ready) return;
-  if (
-    name === 'mode' &&
-    ['HubExploration', 'MemoryDiorama'].includes(state) &&
-    !evidence &&
-    !motion &&
-    !studyingStove &&
-    (state === 'MemoryDiorama' || visit.step !== 4)
-  ) {
+  if (name === 'mode') {
+    if (!canChangeMode()) return;
     cancelInputs();
     standing = !standing;
     rig.resetPan();
     if (standing) {
       lockDenied = false;
       rig.standFromCamera(stage.room);
-      lock();
+      if (!paused) lock();
     } else if (locked()) document.exitPointerLock();
     refresh();
-  } else if (name === 'lock') lock();
+    return;
+  }
+  if (name === 'guidance') {
+    if (!['HubExploration', 'MemoryDiorama'].includes(state)) return;
+    if (paused) action('pause');
+    helpUntil = time + 6;
+    refresh();
+    return;
+  }
+  if (name === 'listen') {
+    if (!currentCue && lastCue && heard(lastCue)) {
+      if (paused) action('pause');
+      say(lastCue);
+    }
+    return;
+  }
+  if (paused) return;
+  if (name === 'begin' && saved) {
+    begin(true);
+    return;
+  }
+  if (!ready) return;
+  if (name === 'lock') lock();
   else if (name === 'lower' && evidence) lowerEvidence();
   else if (name === 'wide' && studyingStove) {
     studyingStove = false;
     cancelInputs();
     refresh();
-  } else if (name === 'listen' && !currentCue && lastCue && heard(lastCue)) say(lastCue);
+  }
 }
 function track(e: PointerEvent) {
   rig.hasMouse = true;
@@ -1283,6 +1319,8 @@ function controls() {
     else if (e.code === 'KeyM') action('mute');
     else if (e.code === 'KeyC') action('captions');
     else if (e.code === 'KeyG') action('mode');
+    else if (e.code === 'KeyH') action('guidance');
+    else if (e.code === 'KeyR') action('listen');
     else if (e.code === 'Escape' && evidence) action('lower');
     else if (e.code === 'Escape' && studyingStove) action('wide');
     else if (e.code === 'Escape') action('pause');

@@ -19,6 +19,10 @@ export type View = {
   captions: boolean;
   hasSave: boolean;
   standing: boolean;
+  walkingMode: boolean;
+  canChangeMode: boolean;
+  canReplay: boolean;
+  showLocation: boolean;
   studyingStove: boolean;
   locked: boolean;
   speed: number;
@@ -177,10 +181,32 @@ function pauseMenu(v: View) {
     <div class="settings-group"><h2>${en ? 'Controls' : 'Mga kontrol'}</h2>
       <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
       <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
+      ${v.canChangeMode ? `<div class="setting-row"><span>${en ? 'Perspective' : 'Pananaw'}</span><button type="button" class="setting-toggle" data-action="mode">${v.walkingMode ? (en ? 'Standing' : 'Nakatayo') : (en ? 'Seated' : 'Nakaupo')}</button></div>` : ''}
+      <p class="settings-keyguide">${en ? 'WASD · Move / Mouse · Look / Hold E or left mouse · Act / G · Stand or sit / H · Guidance / R · Replay / P · Pause' : 'WASD · Galaw / Mouse · Tingin / Diinan ang E o kaliwang mouse · Kumilos / G · Tayo o upo / H · Gabay / R · Ulitin / P · Hinto'}</p>
+      ${v.canChangeMode ? `<button class="setting-link" type="button" data-action="guidance">${en ? 'Show current objective' : 'Ipakita ang layunin'}</button>` : ''}
+      ${v.canReplay ? `<button class="setting-link" type="button" data-action="listen">${en ? 'Replay last voice line' : 'Pakinggan muli ang huling sinabi'}</button>` : ''}
     </div>
     <div class="settings-group settings-save"><h2>${en ? 'Saved progress' : 'Na-save na progreso'}</h2><p>${en ? 'Your preferences are kept when you restart.' : 'Mananatili ang iyong mga setting kapag nagsimula muli.'}</p>
     <button type="button" data-action="start-over" class="restart-visit">${en ? 'Clear progress and start over' : 'Burahin ang progreso at magsimula muli'}</button></div>
     <button type="button" data-action="pause" id="resume-pause">${titleScreen ? (en ? 'Back to main menu' : 'Bumalik sa menu') : (en ? 'Resume' : 'Magpatuloy')} <kbd>Esc</kbd></button></div></section>`;
+}
+function immersiveView(v: View) {
+  const tr = (a: string, b: string) => v.lang === 'en' ? a : b;
+  const exploration = v.state === 'HubExploration' || v.state === 'MemoryDiorama';
+  const evidence = v.evidenceTitle
+    ? `<aside class="evidence-leaf" aria-label="${tr('Object in hand', 'Bagay na hawak')}"><small>${esc(v.evidenceSource)}</small><h2>${esc(v.evidenceTitle)}</h2><p>${esc(v.evidenceText)}</p><button class="quiet-action" data-action="lower">${tr('Lower it', 'Ibaba')}${icon('arrow')}</button></aside>`
+    : '';
+  const navigation = v.studyingStove && !v.evidenceTitle
+    ? `<button class="quiet-action contextual-action" data-action="wide">${icon('replay')}${tr('Back to the desk', 'Balik sa mesa')}</button>`
+    : v.notebookReady && v.state === 'HubExploration'
+      ? `<div class="contextual-action">${holdButton('notebook', read(cards.T14, v.lang))}</div>`
+      : '';
+  return `<section class="chapter-view immersive-view" aria-label="${esc(v.heading)}">
+    ${exploration ? `<div class="location-tag" ${v.showLocation ? '' : 'hidden'}><span></span><p>${passage(v.place)}</p></div>` : ''}
+    ${v.standing ? `<div id="reticle" aria-hidden="true"><b></b></div>${v.locked ? '' : `<button class="capture-look" data-action="lock">${tr('Click to look', 'I-click para lumingon')}</button>`}` : ''}
+    ${evidence}${navigation}
+    <div class="subtitle-dock"><div id="subtitle" aria-live="polite" aria-atomic="true" hidden><small></small><span></span></div></div>
+    <p class="idle-hint" role="status" hidden></p></section>`;
 }
 export class GameUI {
   private root: HTMLElement;
@@ -221,52 +247,24 @@ export class GameUI {
     this.root.dataset.state = v.state;
     this.root.dataset.paused = String(v.paused);
     this.root.lang = v.lang === 'tl' ? 'fil' : 'en';
-    const headerKey = [v.lang, v.muted, v.captions, v.paused].join('/');
+    this.root.dataset.walking = String(v.standing);
+    this.root.dataset.locked = String(v.locked);
+    const headerKey = [v.state, v.lang, v.locked, v.paused].join('/');
     const focused = document.activeElement as HTMLElement | null;
     const activeId = focused?.id;
     const activeAction = focused?.dataset.action;
     if (this.headerKey !== headerKey) {
       this.headerKey = headerKey;
-      const cc = tr(
-        v.captions ? 'Hide subtitles' : 'Show subtitles',
-        v.captions ? 'Itago ang mga subtitle' : 'Ipakita ang mga subtitle'
-      );
-      const mute = tr(
-        v.muted ? 'Turn sound on' : 'Mute sound',
-        v.muted ? 'Buksan ang tunog' : 'Patayin ang tunog'
-      );
-      this.header.innerHTML = `<div class="exhibit-wordmark">${sun()}<div><strong>Salinlahi</strong></div></div><div class="exhibit-tools">
-        <button type="button" id="language" data-action="lang" class="language-toggle" aria-label="${tr('Switch to Filipino', 'Lumipat sa Ingles')} (L)"><span class="${en ? 'chosen' : ''}">EN</span><i>/</i><span class="${en ? '' : 'chosen'}">FIL</span></button>
-        <i class="control-rule"></i><button id="captions" class="utility-button ${v.captions ? '' : 'tool-off'}" data-action="captions" title="${cc} (C)" aria-label="${cc}" aria-pressed="${v.captions}">${icon('captions')}</button>
-        <button id="sound" class="utility-button" data-action="mute" title="${mute} (M)" aria-label="${mute}" aria-pressed="${!v.muted}">${icon(v.muted ? 'silent' : 'sound')}</button><button id="pause" type="button" class="utility-button" data-action="pause" aria-label="${tr('Pause', 'Huminto')} (P)" title="${tr('Pause', 'Huminto')} (P)"><span aria-hidden="true">Ⅱ</span></button></div>`;
+      const showPause = v.state !== 'TitleScreen' && v.state !== 'MatchTransition' && !v.paused && !v.locked;
+      this.header.innerHTML = showPause
+        ? `<button id="pause" type="button" class="utility-button immersive-pause" data-action="pause" aria-label="${tr('Settings', 'Mga Setting')} (P)" title="${tr('Settings', 'Mga Setting')} (P)"><span aria-hidden="true">Ⅱ</span></button>`
+        : '';
     }
     if (v.paused) this.view.innerHTML = pauseMenu(v);
     else if (v.state === 'TitleScreen') this.view.innerHTML = title(v);
     else if (v.state === 'EducationalSummary') this.view.innerHTML = summary(v);
     else if (v.state === 'MatchTransition') this.view.replaceChildren();
-    else {
-      const cell = v.state === 'HubExploration';
-      const arrival = v.state === 'FamilyVisit';
-      const evidence = v.evidenceTitle
-        ? `<aside class="evidence-leaf" aria-label="${tr('Object in hand', 'Bagay na hawak')}"><small>${esc(v.evidenceSource)}</small><h2>${esc(v.evidenceTitle)}</h2><p>${esc(v.evidenceText)}</p><button class="quiet-action" data-action="lower">${tr('Lower it', 'Ibaba')}${icon('arrow')}</button></aside>`
-        : '';
-      let navigation = '';
-      if (v.studyingStove && !v.evidenceTitle)
-        navigation = `<button class="quiet-action" data-action="wide">${icon('replay')}${tr('Back to the desk', 'Balik sa mesa')}</button>`;
-      else if (v.notebookReady && v.state === 'HubExploration')
-        navigation = holdButton('notebook', read(cards.T14, v.lang));
-      const controls =
-        (cell || v.state === 'MemoryDiorama') && !v.evidenceTitle && !v.studyingStove
-          ? `<div class="mode-tools">${v.standing ? `<label class="look-speed">${tr('Look speed', 'Bilis ng lingon')}<input id="look-speed" type="range" min="0.45" max="1.55" step="0.05" value="${v.speed}"></label>` : ''}
-        <button class="mode-control" data-action="mode"><kbd>G</kbd>${v.standing ? tr('Take a seat', 'Umupo') : tr('Stand up', 'Tumayo')}</button></div>`
-          : '';
-      this.view.innerHTML = `<section class="chapter-view" aria-label="${esc(v.heading)}"><div class="chapter-intro"><div class="eyebrow"><i></i>${esc(v.place)}</div><h1>${esc(v.heading)}</h1><p>${passage(v.objective)}</p>${navigation}</div>
-        ${v.standing ? `<div id="reticle"><i></i><b></b></div>${v.locked ? '' : `<button class="capture-look" data-action="lock">${icon('mouse')}${tr('Capture mouse', 'Gamitin ang mouse')}</button>`}` : ''}
-        ${evidence}<div class="subtitle-dock"><div id="subtitle" aria-live="polite" aria-atomic="true" hidden><small></small><span></span></div></div>
-        <footer class="play-footer"><button class="voice-replay" data-action="listen" title="${tr('Replay the last voice line', 'Pakinggan muli ang huling sinabi')}">${icon('sound')}${tr('Listen again', 'Pakinggan muli')}</button>
-        <span class="input-hints">${arrival ? '' : v.standing ? '<kbd>WASD</kbd> ' + tr('Walk · Hold E to act', 'Maglakad · Diinan ang E') : icon('mouse') + ' ' + tr('Hold to act', 'Diinan para kumilos') + '<i></i><kbd>← →</kbd> ' + tr('Focus', 'Pumili') + ' <kbd>Space</kbd>'}</span>${controls}</footer>
-        <p class="idle-hint" hidden></p></section>`;
-    }
+    else this.view.innerHTML = immersiveView(v);
     if (v.paused) {
       const previous = activeId ? this.view.querySelector<HTMLElement>('#' + CSS.escape(activeId)) :
         activeAction ? this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]') : null;
@@ -296,6 +294,11 @@ export class GameUI {
     box.querySelector('span')!.textContent = caption;
   }
 
+  hideLocation() {
+    const location = this.view.querySelector<HTMLElement>('.location-tag');
+    if (location) location.hidden = true;
+  }
+
   hint(text: string) {
     const hint = this.view.querySelector<HTMLElement>('.idle-hint');
     if (hint) {
@@ -305,6 +308,7 @@ export class GameUI {
   }
 
   markers(items: Marker[], focused: string | null, held: string | null, progress: number) {
+    const centered = this.root.dataset.walking === 'true' && this.root.dataset.locked === 'true';
     for (const item of items) {
       let node = this.nodes.get(item.key);
       if (!node) {
@@ -323,6 +327,7 @@ export class GameUI {
         (held === item.key ? ' holding' : '');
       node.style.transform = 'translate3d(' + Math.round(item.x) + 'px,' + Math.round(item.y) + 'px,0)';
       node.setAttribute('aria-label', item.label);
+      node.tabIndex = centered ? -1 : 0;
       if (held === item.key) node.style.setProperty('--held', (progress * 360).toFixed(1) + 'deg');
     }
     for (const [key, node] of this.nodes)
@@ -331,12 +336,20 @@ export class GameUI {
         this.nodes.delete(key);
       }
     const item = items.find((item) => item.key === (held ?? focused));
+    this.root.dataset.aiming = String(!!item && centered);
+    this.root.dataset.holding = String(!!held && centered);
+    if (held && centered) this.root.style.setProperty('--reticle-held', (progress * 360).toFixed(1) + 'deg');
     this.tip.hidden = !item;
     if (!item) return;
     const label = this.tip.firstElementChild!,
       detail = this.tip.lastElementChild!;
     if (label.textContent !== item.label) label.textContent = item.label;
-    if (detail.textContent !== item.detail) detail.textContent = item.detail;
+    const instruction = centered ? (this.root.lang === 'fil' ? 'Diinan ang E o mouse' : 'Hold E / mouse') : item.detail;
+    if (detail.textContent !== instruction) detail.textContent = instruction;
+    if (centered) {
+      this.tip.style.transform = '';
+      return;
+    }
     const half = this.tip.offsetWidth / 2 + 6;
     const x = Math.max(half, Math.min(innerWidth - half, item.x));
     const y = Math.max(10, item.y - this.tip.offsetHeight - 24);

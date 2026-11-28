@@ -50,5 +50,5 @@ for (const scenario of [
   if (begins) assert.equal(result.saved,null);
 }
 assert.match(find(main,'candidates').getText(main),/if \(state === 'TitleScreen'\) return \[\];/);
-assert.match(action.getText(main),/if \(name === 'begin' && saved\) \{\s*begin\(\);/);
+assert.match(action.getText(main),/if \(name === 'begin' && saved\) \{\s*begin\(true\);/);
 console.log('Title menu: fresh start, existing-save confirmation, disabled/loading states, continue, bilingual settings, no pen gate passed.');
