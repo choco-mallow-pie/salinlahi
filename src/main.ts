@@ -8,6 +8,7 @@ import { Stage } from './stage';
 import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
 import type { NotebookSection } from './notebook';
+import { EscapeSkipHold } from './hold-skip';
 
 const quality = selectQuality(location.search, import.meta.env.DEV);
 const previewCadence = new PreviewCadence();
@@ -19,7 +20,7 @@ type State =
   | 'MemoryDiorama'
   | 'FamilyVisit'
   | 'EducationalSummary';
-type MemoryState = { phase: number; echoed: boolean; visited: boolean };
+type MemoryState = { phase: number; echoed: boolean; visited: boolean; burned?: boolean };
 type Visit = {
   memories: MemoryState[];
   lidOpen: boolean;
@@ -54,7 +55,7 @@ type Held = {
 type Evidence = { target: Target; title: Line; text: Line; byline: Line };
 const saveKey = 'salinlahi.visit.2';
 const fresh = (): Visit => ({
-  memories: [0, 1].map(() => ({ phase: 0, echoed: false, visited: false })),
+  memories: [0, 1].map(() => ({ phase: 0, echoed: false, visited: false, burned: false })),
   hollow: false,
   lidOpen: false,
   step: 0,
@@ -99,6 +100,9 @@ function restore(): Visit | null {
       ? [...new Set<CueId>(v.heard.filter((id: CueId) => id in dialogue))]
       : [];
     value.page = range(v.page, 7) ? v.page : 0;
+    value.memories.forEach((m) => {
+      m.burned = m.phase === 2 && m.echoed && m.burned === true;
+    });
     return value;
   } catch {
     return null;
@@ -170,6 +174,7 @@ let sentryHeard = false,
   alternateUntil = 0,
   gazeSoundKey = '';
 const evidencePointer = new T.Vector2();
+const escapeSkip = new EscapeSkipHold();
 let subtitleCard = -1,
   subtitleChangedAt = 0,
   touchUntil = 0,
@@ -206,6 +211,10 @@ const progress = () => visit.memories[current];
 const memoryCue = (n: number): CueId => ((current === 0 ? 'B0' : 'H0') + n) as CueId;
 const heard = (id: CueId) => visit.heard.includes(id);
 const speakingFirst = () => !!currentCue && !heard(currentCue);
+const canSkipDialogue = () => ready && !paused && !notebookOpen && (
+  (state === 'HubExploration' && firstArrival) ||
+  (!!currentCue && ['HubExploration', 'MemoryDiorama', 'FamilyVisit'].includes(state))
+);
 
 function save() {
   saved = visit;
@@ -285,6 +294,32 @@ function speechTick(dt: number) {
   afterVoice += dt;
   if (afterVoice >= 0.35) nextLine();
 }
+// Escape held during the opening bypasses the entire introductory sequence;
+// in later scenes it bypasses the current queued speech, not the physical choice.
+function skipDialogue() {
+  if (!canSkipDialogue()) return;
+  const opening = state === 'HubExploration' && firstArrival;
+  const skipping = [...(currentCue ? [currentCue] : []), ...queue];
+  if (opening) skipping.push('F01', 'F02');
+  for (const id of skipping) if (!heard(id)) visit.heard.push(id);
+  silence();
+  if (opening) {
+    firstArrival = false;
+    sentryHeard = true;
+    sentryAt = age;
+    ui.hideLocation();
+  }
+  if (autoReturn) quietFor = 2.25;
+  idle = 0;
+  save();
+  refresh();
+  updateTargets();
+}
+function escapeTap() {
+  if (evidence) action('lower');
+  else if (studyingStove) action('wide');
+  else action('pause');
+}
 function heading() {
   if (state === 'MemoryDiorama') return line(memory().title);
   if (visit.step === 5) return line(cards.T14);
@@ -294,7 +329,7 @@ function heading() {
 function objective() {
   if (touchUntil > time) return touchText;
   if (state === 'MemoryDiorama') {
-    if (progress().echoed) return alternateUntil > time ? line(current === 0 ? cards.T07 : cards.T08) : '';
+    if (progress().echoed) return alternateUntil > time ? line(current === 0 ? (progress().burned ? cards.T24 : cards.T07) : cards.T08) : '';
     return line(memory().objectives[progress().phase]);
   }
   if (state === 'FamilyVisit' || visit.step >= 4 || arrivalWait > 0 || finalRest > 0) return '';
@@ -402,6 +437,7 @@ function cancelInputs() {
   }
 }
 function setState(s: State) {
+  escapeSkip.cancel();
   if (notebookOpen) {
     notebookOpen = false;
     sound.visibility(paused || document.hidden);
@@ -470,6 +506,12 @@ function setupTargets() {
         : bi('Lift the ledger again', 'Iangat muli ang talaan')
     );
   });
+  add('burn0', w.brazier,
+    bi('Feed the manuscript to the fire', 'Ihulog ang manuskrito sa apoy'),
+    bi('Hold to imagine destroying the Noli', 'Diinan upang isipin ang pagsunog sa Noli'));
+  add('undoFire0', w.brazier,
+    bi('Reconsider the fire — restore the pages', 'Magbago ng pasya — ibalik ang mga pahina'),
+    bi('Hold to step back from this imagined outcome', 'Diinan upang bawiin ang kathang-isip na pasya'));
   add('stove', w.lid, bi('Lift the stove lid', 'Iangat ang takip ng kalan'));
   add('replaceLid', w.lid, bi('Set the lid back', 'Ibalik ang takip'));
   add('closeLid', w.lid, bi('Close the stove', 'Isara ang kalan'));
@@ -510,11 +552,11 @@ function candidates() {
   const p = progress(),
     keys = ['return' + current];
   if (evidence) return byKey(keys);
-  if (p.echoed) keys.push('undo' + current);
+  if (p.echoed) keys.push(current === 0 && p.burned ? 'undoFire0' : 'undo' + current);
   else if (p.phase === 0) keys.push('cover' + current);
   else if (p.phase < 3) {
     keys.push('clue' + current);
-    if (p.phase === 2) keys.push('hesitate' + current, 'commit' + current);
+    if (p.phase === 2) keys.push('hesitate' + current, 'commit' + current, ...(current === 0 ? ['burn0'] : []));
   } else if (current === 0) keys.push('clue0');
   return byKey(keys);
 }
@@ -584,7 +626,7 @@ function updateTargets() {
     !progress().echoed &&
     !speakingFirst() &&
     focusKey &&
-    /^(commit|hesitate)/.test(focusKey)
+    /^(commit|hesitate|burn)/.test(focusKey)
   )
     once(memoryCue(4));
   if (state === 'HubExploration' && focusKey && focusKey !== gazeSoundKey && /^hub/.test(focusKey)) {
@@ -620,7 +662,7 @@ function updateTargets() {
 }
 function updateArt(snap = false) {
   visit.memories.forEach((m, i) => {
-    stage.world.setMemory(i, m.phase, m.echoed, m.visited);
+    stage.world.setMemory(i, m.phase, m.echoed, m.visited, m.burned);
     stage.setMemoryLight(i, m.echoed);
   });
   stage.world.setFort(visit.step, visit.lidOpen, visit.penRest, visit.record ? visit.page : -1);
@@ -748,6 +790,7 @@ function startAgain() {
   } catch {}
   sound.location(0, false);
   sound.endAfternoon();
+  escapeSkip.cancel();
   stage.setRoom(0);
   rig.reset();
   updateArt(true);
@@ -808,18 +851,29 @@ function apply(target: Target) {
           ? bi('Berlin · printer’s estimate', 'Berlin · kuwenta ng imprenta')
           : bi('Hong Kong · 20 June 1892', 'Hong Kong · 20 Hunyo 1892')
       );
+    } else if (key === 'burn0') {
+      if (!heard(memoryCue(4))) return;
+      p.echoed = true;
+      p.burned = true;
+      alternateUntil = time + 10;
+      sound.play('ember');
+      sound.play('paper', .12);
     } else if (key.startsWith('hesitate')) {
       if (!heard(memoryCue(4))) return;
+      p.burned = false;
       p.echoed = true;
       alternateUntil = time + 8;
       sound.play(current === 0 ? 'drawer' : 'patientBell');
       if (current === 1) sound.play('harbor', 0.45);
     } else if (key.startsWith('undo')) {
+      const wasFire = !!p.burned;
       p.echoed = false;
+      p.burned = false;
       alternateUntil = 0;
-      sound.play(current === 0 ? 'drawer' : 'paper');
+      sound.play(wasFire ? 'rewind' : current === 0 ? 'drawer' : 'paper');
     } else if (key.startsWith('commit')) {
       if (!heard(memoryCue(4))) return;
+      p.burned = false;
       p.phase = 3;
       visit.returnAfter = current;
       autoReturn = true;
@@ -946,7 +1000,7 @@ function tick(dt: number) {
       sound.play('sentry');
       refresh();
     }
-    if (sentryHeard && age - sentryAt >= 4 && !heard('F02') && currentCue !== 'F02') {
+    if (sentryHeard && age - sentryAt >= 0.85 && !heard('F02') && currentCue !== 'F02') {
       ui.hideLocation();
       once('F02');
     }
@@ -1072,6 +1126,7 @@ function action(name: string, value?: string) {
     return;
   }
   if (name === 'notebook-toggle') {
+    escapeSkip.cancel();
     if (notebookOpen) {
       notebookOpen = false;
       sound.visibility(paused || document.hidden);
@@ -1118,6 +1173,7 @@ function action(name: string, value?: string) {
   if (state === 'TitleScreen') sound.prime();
   else if (!paused && name !== 'speed') sound.unlock();
   if (name === 'pause') {
+    escapeSkip.cancel();
     paused = !paused;
     cancelInputs();
     if (paused && locked()) document.exitPointerLock();
@@ -1364,6 +1420,11 @@ function controls() {
       return;
     }
     if (paused) return;
+    if (e.code === 'Escape' && canSkipDialogue()) {
+      if (!e.repeat) escapeSkip.press(performance.now());
+      e.preventDefault();
+      return;
+    }
     if (state === 'TitleScreen') sound.prime();
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && foot()) {
       e.preventDefault();
@@ -1381,9 +1442,7 @@ function controls() {
     else if (e.code === 'KeyG') action('mode');
     else if (e.code === 'KeyH') action('guidance');
     else if (e.code === 'KeyR') action('listen');
-    else if (e.code === 'Escape' && evidence) action('lower');
-    else if (e.code === 'Escape' && studyingStove) action('wide');
-    else if (e.code === 'Escape') action('pause');
+    else if (e.code === 'Escape') escapeTap();
     else if (
       ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.code) &&
       !locked() &&
@@ -1416,10 +1475,20 @@ function controls() {
   });
   window.addEventListener('keyup', (e) => {
     rig.keys.delete(e.code);
+    if (e.code === 'Escape' && escapeSkip.active) {
+      const result = escapeSkip.release(performance.now());
+      if (result === 'skip' && canSkipDialogue()) skipDialogue();
+      else if (result === 'tap') escapeTap();
+      e.preventDefault();
+    }
     if (held?.method === 'keyboard' && held.code === e.code) cancelHold();
   });
-  window.addEventListener('blur', cancelInputs);
+  window.addEventListener('blur', () => {
+    escapeSkip.cancel();
+    cancelInputs();
+  });
   document.addEventListener('visibilitychange', () => {
+    escapeSkip.cancel();
     cancelInputs();
     lastFrame = performance.now();
     sound.visibility(document.hidden || paused || notebookOpen);
@@ -1451,6 +1520,8 @@ function animate(now: number) {
     age += dt;
     idle += dt;
     tick(dt);
+    if (canSkipDialogue() && escapeSkip.consume(now)) skipDialogue();
+    ui.skipIndicator(canSkipDialogue(), escapeSkip.progress(now), lang);
     if (state !== 'TitleScreen' && !paused && !notebookOpen) sound.tick();
     document.documentElement.style.setProperty(
       '--hold-fill',
@@ -1491,6 +1562,8 @@ function diagnostics() {
     firstArrival,
     entryReady,
     speakingFirst: speakingFirst(),
+    canSkipDialogue: canSkipDialogue(),
+    escapeProgress: escapeSkip.progress(performance.now()),
     autoReturn,
     finalRest,
     arrivalWait,

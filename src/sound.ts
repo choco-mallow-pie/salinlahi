@@ -256,10 +256,14 @@ export class Soundscape {
       this.speechLevel!.gain.value = quiet ? .5012 : 1;
       source.connect(id === 'F08' ? this.doorway! : this.speechLevel!);
       source.onended = finish;
-      v.duration = buffer.duration;
+      // The 29 Nov opening recording includes an anachronistic spoken title
+      // after the actual thought. Stop at the natural sentence ending instead.
+      const openingEnd = id === 'F01' ? (language === 'en' ? 6.35 : 7.12) : buffer.duration;
+      v.duration = Math.min(openingEnd, buffer.duration);
       v.started = ctx.currentTime;
       this.duck(true);
       source.start();
+      if (v.duration < buffer.duration) source.stop(v.started + v.duration);
     }).catch(finish);
   }
 

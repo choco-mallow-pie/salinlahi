@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { bake, block, face, group, loop, oval, rod, tube, vec } from './art-geometry';
+import { bake, block, face, group, lathe, loop, oval, rod, tube, vec } from './art-geometry';
 import { cellShell, groundContact, runner, trunk, writingTable } from './art-furniture';
 import { mat } from './art-materials';
 import { print } from './art-print';
-import { book, dipPen, inkBottle, letter, oilLamp, pageStack, sheet, stoveProp } from './art-props';
+import { book, dipPen, flame, inkBottle, letter, oilLamp, pageStack, sheet, stoveProp } from './art-props';
 import {
   berlinInterior,
   carryingHands,
@@ -23,6 +23,7 @@ export type WorldArt = {
   covers: T.Group[];
   clues: T.Group[];
   choices: T.Group[][];
+  brazier: T.Group;
   pen: T.Group;
   notebook: T.Group;
   bookLeaves: [T.Group, T.Group, T.Group];
@@ -46,7 +47,7 @@ export type WorldArt = {
   };
   colliders: { x: number; z: number; w: number; d: number }[];
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
-  setMemory(id: number, phase: number, whatIf: boolean, visited?: boolean): void;
+  setMemory(id: number, phase: number, whatIf: boolean, visited?: boolean, burned?: boolean): void;
   setFort(step: number, lidOpen: boolean, penRest?: boolean, recordPage?: number): void;
   inscribeRecord(page: number, heading: string, body: string, source: string): void;
   gesture(action: 'lamp' | 'hollow' | 'page'): void;
@@ -282,7 +283,59 @@ export function buildWorld(scene: T.Scene): WorldArt {
   meal.position.set(0.86, 1.009, -0.51);
   meal.scale.setScalar(0.86);
   runner(hongKong, 1.61, 1.04, -0.12, 1.001, 0.16, 'blotter');
-  const flames = [{ room: 0, mesh: lamp.fire }];
+  // Berlin's choice now has a physically present, lit brazier.
+  // Burning the Noli is an explicitly hypothetical path, not historical fact.
+  const brazier = group(berlin, -0.97, 1.009, -0.51);
+  brazier.name = 'Berlin manuscript fire';
+  const castIron = mat('iron');
+  for (const side of [-1, 1]) {
+    rod(brazier, [side * .137, .01, -.12], [side * .175, .115, -.139], .012, castIron, 8);
+    rod(brazier, [side * .137, .01, .12], [side * .175, .115, .139], .012, castIron, 8);
+  }
+  lathe(brazier, [[.07,.025],[.17,.036],[.207,.085],[.215,.127],[.205,.142]],
+    castIron, 0, 0, 0, 24);
+  loop(brazier, .209, .011, mat('brass'), 0, .137, 0);
+  const embers = new T.MeshStandardMaterial({
+    color: 0x9d3d18, emissive: 0xdf4f09, emissiveIntensity: .76,
+    roughness: .99, metalness: 0,
+  });
+  const charcoal = new T.MeshStandardMaterial({ color: 0x211e1a, roughness: 1 });
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.39996, r = .045 + (i % 5) * .022;
+    const coal = oval(brazier, .033 + (i % 3) * .005, .018,
+      .028 + (i % 4) * .004, i % 3 ? charcoal : embers,
+      Math.cos(a) * r, .113 + (i % 3) * .009, Math.sin(a) * r);
+    coal.rotation.y = a;
+  }
+  const brazierFire = flame(brazier, 0, .138, 0);
+  brazierFire.scale.setScalar(1.12);
+  // A second flame only intensifies when the imagined burning is chosen.
+  const blaze = flame(brazier, -.044, .145, .026);
+  blaze.scale.setScalar(0.0001);
+  const ash = group(brazier, 0, .152, 0);
+  ash.name = 'Charred imagined manuscript';
+  const charred = new T.MeshStandardMaterial({
+    color: 0x2c241e, roughness: 1, side: T.DoubleSide,
+  });
+  for (let i = 0; i < 7; i++) {
+    const fleck = block(ash, .046 + (i % 3) * .027, .004, .083 - (i % 3) * .014,
+      charred, Math.sin(i * 2.4) * .104, .006 * (i % 3), Math.cos(i * 2.4) * .076);
+    fleck.rotation.y = i * .82;
+  }
+  ash.visible = false;
+  bake(ash);
+  // Sparks are only part of the imagined fire, not a transition-screen effect.
+  const sparks = group(brazier);
+  sparks.name = 'Burning paper sparks';
+  const sparkInk = new T.MeshBasicMaterial({ color: 0xffb86c, toneMapped: false });
+  const motes: T.Mesh[] = [];
+  for (let i = 0; i < 11; i++) {
+    const mote = oval(sparks, .007, .009, .007, sparkInk, 0, 0, 0);
+    mote.castShadow = mote.receiveShadow = false;
+    motes.push(mote);
+  }
+  bake(brazier, [brazierFire, blaze, ash, sparks]);
+  const flames = [{ room: 0, mesh: lamp.fire }, { room: 1, mesh: brazierFire }];
   const manuscript = pageStack(berlin, 0.481, 0.49, 0.025, 1.008, 0.125, 'galley', 0.073);
   manuscript.name = 'The handwritten manuscript';
   for (const side of [-1, 1])
@@ -396,12 +449,13 @@ export function buildWorld(scene: T.Scene): WorldArt {
       covers[i],
       clues[i],
       ...choices[i],
-      ...(i === 0 ? [guests, manuscript] : [patient, clinicHandle]),
+      ...(i === 0 ? [guests, manuscript, brazier] : [patient, clinicHandle]),
     ]);
   }
 
   const phases = [0, 0],
     alternatives = [false, false];
+  let burnedWhatIf = false, burning = 0, emberTime = 0;
   const lifts = [0, 0],
     reads = [0, 0],
     deliveries = [0, 0],
@@ -433,16 +487,35 @@ export function buildWorld(scene: T.Scene): WorldArt {
       deliveries[i] = approach(deliveries[i], phases[i] >= 3, dt * 0.94);
       retreats[i] = approach(retreats[i], alternatives[i], dt * 1.08);
     }
+    burning = approach(burning, burnedWhatIf, dt * .73);
+    emberTime += dt;
     const lift = ease(lifts[0]),
       read = ease(reads[0]),
       sent = ease(deliveries[0]),
-      stow = ease(retreats[0]);
+      burn = ease(burning),
+      stow = ease(retreats[0]) * (1 - burn);
     manuscript.position.set(
-      0.025 + 0.344 * stow,
-      1.008 - 0.105 * stow + 0.105 * arc(stow),
-      0.125 + 0.494 * stow
+      0.025 + 0.344 * stow - 0.995 * burn,
+      1.008 - 0.105 * stow + 0.105 * arc(stow) + 0.135 * burn + 0.17 * arc(burn),
+      0.125 + 0.494 * stow - 0.62 * burn
     );
-    manuscript.scale.set(1, 1 - 0.44 * stow, 1);
+    manuscript.scale.set(1 - .88 * burn, (1 - 0.44 * stow) * (1 - .94 * burn), 1 - .85 * burn);
+    manuscript.visible = burn < .985;
+    proof.visible = burn < .81;
+    ash.visible = burn > .81;
+    blaze.scale.setScalar(burn > .02 ? .8 + 1.7 * Math.sin(burn * Math.PI * .72) : .0001);
+    motes.forEach((mote, i) => {
+      const flight = (emberTime * .58 + i * .173) % 1;
+      const visible = burn > .11 && flight < .91;
+      mote.visible = visible;
+      mote.position.set(
+        Math.sin(i * 9.12 + flight * 4.7) * (.022 + .13 * flight),
+        .17 + .58 * flight,
+        Math.cos(i * 7.15 + flight * 4) * (.026 + .12 * flight)
+      );
+      const a = visible ? Math.sin(Math.PI * flight) * Math.min(1, burn * 2) : 0;
+      mote.scale.set(.006 * a, .010 * a, .006 * a);
+    });
     proof.position.set(
       0.025 - 0.496 * lift + 0.846 * stow,
       1.108 - 0.096 * lift - 0.1 * stow + 0.2 * arc(lift) + 0.12 * arc(stow),
@@ -450,7 +523,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
     );
     proof.rotation.set(0.53 * arc(lift), -0.08 - 0.105 * lift + 0.17 * stow, 0.06 * arc(lift));
     loosePage.material = lift > 0.81 ? print('blank') : print('galley');
-    loan.visible = phases[0] > 0;
+    loan.visible = phases[0] > 0 && burning < .82;
     loan.position.set(
       0.022 - 0.262 * read + 1.045 * sent,
       1.091 - 0.076 * read + 0.22 * arc(read) + 0.036 * sent + 0.21 * arc(sent),
@@ -466,7 +539,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
     tray.rotation.y = -0.06 * (1 - sent);
     drawerFront.position.z = 0.289 - 0.039 * stow + 0.226 * arc(stow);
     edges.visible = stow > 0.6;
-    guests.visible = stow < 0.71;
+    guests.visible = stow < 0.71 && burn < .75;
 
     const lifted = ease(lifts[1]),
       studied = ease(reads[1]),
@@ -608,8 +681,9 @@ export function buildWorld(scene: T.Scene): WorldArt {
     });
   }
 
-  function setMemory(id: number, phase: number, whatIf: boolean, visited = phase > 0) {
+  function setMemory(id: number, phase: number, whatIf: boolean, visited = phase > 0, burned = false) {
     phases[id] = phase;
+    if (id === 0) burnedWhatIf = whatIf && phase === 2 && burned;
     alternatives[id] = whatIf && phase === 2;
     if (id === 0) {
       homeProof.material = print(phase === 3 ? 'proof-signed' : visited ? 'title-proof' : 'proof-back');
@@ -648,6 +722,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
     covers,
     clues,
     choices,
+    brazier,
     pen,
     notebook: record.book,
     bookLeaves: [record.left, record.right, record.cover],

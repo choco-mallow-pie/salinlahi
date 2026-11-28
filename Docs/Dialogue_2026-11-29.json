@@ -3,8 +3,8 @@
   "source": "https://docs.google.com/document/d/1rZbA9NeCcOa0vSBeknayJqrN4P4AQHda5DzBSoUn9a8/edit?tab=t.iyvqvl6bo0yb",
   "dialogue": {
     "F01": [
-      "Tomorrow morning, they will shoot me. ‖ I need to finish this poem before my family arrives. ‖ Mi último adiós.",
-      "Bukas ng umaga, babarilin nila ako. ‖ Kailangan kong matapos ang tulang ito bago dumating ang pamilya ko. ‖ Mi último adiós."
+      "Tomorrow morning, they will shoot me. ‖ I need to finish this poem before my family arrives.",
+      "Bukas ng umaga, babarilin nila ako. ‖ Kailangan kong matapos ang tulang ito bago dumating ang pamilya ko."
     ],
     "F02": [
       "I don’t want Mother to see me afraid. ‖ Perhaps I’ll just ask her if she’s eaten.",
@@ -86,5 +86,6 @@
       "I wasn’t the only one who suffered. I hope that when people remember me, they remember those who suffered, too.",
       "Hindi lang ako ang nagdusa. Sana, kapag naalala nila ako, maalala rin nila ang ibang nagdusa."
     ]
-  }
+  },
+  "local_adaptation": "29 November 2026: F01 final spoken title removed to avoid attributing a later title to Rizal; original MP3 is stopped before the title. Historical title remains in explanatory cards."
 }

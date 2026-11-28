@@ -13,7 +13,6 @@ const spoken = Object.fromEntries(Object.entries(source).filter(([id])=>!['F05',
 assert.deepEqual(dialogue,spoken);
 const normalize=s=>s.replace(/\s+/g,' ').trim();
 const gloss={
-  F01:['My last farewell.','Ang huli kong pamamaalam.'],
   F04:['Farewell, dear ones— to die is to rest.','Paalam, mga minamahal— ang mamatay ay pamamahinga.'],
   F07:['','(May laman ito sa loob.)'],
 };
@@ -39,7 +38,7 @@ for (const [n,lang] of ['en','tl'].entries()) {
   for (const id of ['F05','F06']) {
     await assert.rejects(stat(new URL('../public/voice/'+lang+'/'+id+'.mp3',import.meta.url)),{code:'ENOENT'});
   }
-  assert.equal(captionCards[lang].F01.length,3);
+  assert.equal(captionCards[lang].F01.length,2);
 }
 assert.doesNotMatch(main,/\b(?:once|say)\(['"]F0[56]['"]/);
 assert.equal(nextCaptionCard(3,-1,0,2,true),0);

@@ -1,0 +1,51 @@
+/* Restrained in-scene paper slip, rather than a modern skip button.
+   It deliberately stays below other active overlays and never intercepts clicks. */
+#dialogue-skip {
+  position: absolute;
+  right: max(21px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 42px);
+  padding: 9px 12px 12px;
+  pointer-events: none;
+  border: 1px solid #a98a55aa;
+  background: #ded0acdf url('/textures/journal-paper.webp') center / cover;
+  color: #3f301e;
+  box-shadow: 0 3px 13px #0008;
+  font: 600 12px/1.2 var(--sans);
+  letter-spacing: .02em;
+}
+#dialogue-skip[hidden] { display: none !important; }
+#dialogue-skip kbd {
+  padding: 3px 6px;
+  border: 1px solid #795e41;
+  border-radius: 2px;
+  background: #efe3c6;
+  color: #332516;
+  font: 700 12px var(--sans);
+}
+#dialogue-skip i {
+  position: absolute;
+  left: 0;
+  right: auto;
+  bottom: 0;
+  width: var(--skip-progress, 0%);
+  height: 3px;
+  background: #86602f;
+  box-shadow: 0 0 8px #d4a555;
+}
+/* Keep the skip hint above the subtitle line, especially on narrow screens. */
+.game-interface:has(.immersive-view #subtitle:not([hidden])) #dialogue-skip {
+  bottom: max(17vh, 130px);
+}
+[data-paused='true'] #dialogue-skip,
+[data-notebook-open='true'] #dialogue-skip,
+[data-state='TitleScreen'] #dialogue-skip,
+[data-state='MatchTransition'] #dialogue-skip { display: none !important; }
+@media(max-width:600px) {
+  #dialogue-skip { right: 12px; bottom: max(15px, env(safe-area-inset-bottom)); font-size: 11px; padding: 7px 10px 10px; }
+  .game-interface:has(.immersive-view #subtitle:not([hidden])) #dialogue-skip { bottom: max(18vh, 137px); }
+}

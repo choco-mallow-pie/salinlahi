@@ -1,4 +1,5 @@
 import './style.css';
+import './hold-skip.css';
 import { fort, memories, read, type Language } from './history';
 import { cards } from './dialogue';
 import { notebookHud, notebookSpread, type NotebookSection, type NotebookProgress } from './notebook';
@@ -186,7 +187,7 @@ function pauseMenu(v: View) {
       <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
       <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
       ${v.canChangeMode ? `<div class="setting-row"><span>${en ? 'Perspective' : 'Pananaw'}</span><button type="button" class="setting-toggle" data-action="mode">${v.walkingMode ? (en ? 'Standing' : 'Nakatayo') : (en ? 'Seated' : 'Nakaupo')}</button></div>` : ''}
-      <p class="settings-keyguide">${en ? 'WASD · Move / Mouse · Look / Hold E or left mouse · Act / F · Journal / G · Stand or sit / H · Guidance / R · Replay / P · Pause' : 'WASD · Galaw / Mouse · Tingin / Diinan ang E o kaliwang mouse · Kumilos / F · Talaan / G · Tayo o upo / H · Gabay / R · Ulitin / P · Hinto'}</p>
+      <p class="settings-keyguide">${en ? 'WASD · Move / Mouse · Look / Hold E or left mouse · Act / F · Journal / G · Stand or sit / H · Guidance / R · Replay / Hold Esc · Skip speech / P · Pause' : 'WASD · Galaw / Mouse · Tingin / Diinan ang E o kaliwang mouse · Kumilos / F · Talaan / G · Tayo o upo / H · Gabay / R · Ulitin / Diinan ang Esc · Laktawan / P · Hinto'}</p>
       ${v.canChangeMode ? `<button class="setting-link" type="button" data-action="guidance">${en ? 'Show current objective' : 'Ipakita ang layunin'}</button>` : ''}
       ${v.canReplay ? `<button class="setting-link" type="button" data-action="listen">${en ? 'Replay last voice line' : 'Pakinggan muli ang huling sinabi'}</button>` : ''}
     </div>
@@ -220,6 +221,7 @@ export class GameUI {
   private tip: HTMLElement;
   private hud: HTMLElement;
   private notebook: HTMLElement;
+  private skipRoot: HTMLElement;
   private hudKey = '';
   private notebookWasOpen = false;
   private nodes = new Map<string, HTMLButtonElement>();
@@ -230,13 +232,14 @@ export class GameUI {
     root.classList.add('game-interface');
     root.style.setProperty('--print-grain', paperGrain());
     root.innerHTML =
-      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div><aside id="journal-hud"></aside><div id="journal-overlay"></div>';
+      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div><aside id="journal-hud"></aside><div id="journal-overlay"></div><aside id="dialogue-skip" hidden aria-label="Skip dialogue"><kbd>Esc</kbd><span></span><i aria-hidden="true"></i></aside>';
     this.view = root.querySelector('#game-view')!;
     this.header = root.querySelector('#game-header')!;
     this.layer = root.querySelector('#world-markers')!;
     this.tip = root.querySelector('#marker-tip')!;
     this.hud = root.querySelector('#journal-hud')!;
     this.notebook = root.querySelector('#journal-overlay')!;
+    this.skipRoot = root.querySelector('#dialogue-skip')!;
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
       if (button && !button.disabled) action(button.dataset.action!, button.dataset.value);
@@ -310,6 +313,14 @@ export class GameUI {
         this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]')?.focus({ preventScroll: true });
     }
     this.hint(v.hint);
+  }
+
+  skipIndicator(visible: boolean, progress: number, lang: Language) {
+    this.skipRoot.hidden = !visible;
+    if (!visible) return;
+    this.skipRoot.querySelector('span')!.textContent =
+      lang === 'en' ? 'Hold to skip dialogue' : 'Diinan para lampasan ang diyalogo';
+    this.skipRoot.style.setProperty('--skip-progress', (progress * 100).toFixed(1) + '%');
   }
 
   caption(speaker: string, text: string) {

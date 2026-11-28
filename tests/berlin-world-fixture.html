@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Berlin scene state verification</title></head>
+<body><p>Berlin scene simulation</p>
+<script type="module">
+import * as THREE from 'three';
+import { buildWorld } from '/src/world.ts';
+const scene = new THREE.Scene();
+const world = buildWorld(scene);
+const manuscript = world.rooms[1].getObjectByName('The handwritten manuscript');
+const ash = world.brazier.getObjectByName('Charred imagined manuscript');
+if (!manuscript || !ash) throw new Error('Berlin art missing');
+window.__berlin = {
+  world,
+  snapshot() {
+    return {
+      roomFlame: world.flames.filter(f => f.room === 1).length,
+      brazier: world.brazier.name,
+      brazierParent: world.brazier.parent?.name,
+      manuscript: [...manuscript.position.toArray()],
+      manuscriptVisible: manuscript.visible,
+      ashVisible: ash.visible,
+    };
+  },
+  state(phase, echoed, burned, dt = 2) {
+    world.setMemory(0, phase, echoed, true, burned);
+    world.tick(dt);
+    return this.snapshot();
+  },
+};
+</script></body></html>

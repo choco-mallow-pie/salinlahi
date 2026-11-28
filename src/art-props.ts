@@ -447,7 +447,7 @@ const glassGlint = new T.MeshBasicMaterial({
 const fireOuter = new T.MeshBasicMaterial({ color: new T.Color(2.6, 0.58, 0.066), toneMapped: false });
 const fireCore = new T.MeshBasicMaterial({ color: new T.Color(3.1, 2.07, 0.71), toneMapped: false });
 let flameHalo: T.SpriteMaterial;
-function flame(parent: T.Object3D, x: number, y: number, z: number) {
+export function flame(parent: T.Object3D, x: number, y: number, z: number) {
   const root = group(parent, x, y, z);
   root.name = 'flame';
   const main = lathe(

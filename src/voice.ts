@@ -13,10 +13,6 @@ export const captionCards: Record<Language, Record<CueId, readonly VoiceCard[]>>
       {
         "start": 3.244,
         "text": "I need to finish this poem before my family arrives."
-      },
-      {
-        "start": 7.328,
-        "text": "Mi último adiós.\nMy last farewell."
       }
     ],
     "F02": [
@@ -177,10 +173,6 @@ export const captionCards: Record<Language, Record<CueId, readonly VoiceCard[]>>
       {
         "start": 3.268,
         "text": "Kailangan kong matapos ang tulang\nito bago dumating ang pamilya ko."
-      },
-      {
-        "start": 8.0,
-        "text": "Mi último adiós.\nAng huli kong pamamaalam."
       }
     ],
     "F02": [

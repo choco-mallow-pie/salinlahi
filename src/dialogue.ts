@@ -4,8 +4,8 @@ import { bi } from './history';
 // Existing gameplay-dependent cards remain until the corresponding mechanics are implemented.
 export const dialogue = {
   F01: bi(
-    "Tomorrow morning, they will shoot me. ‖ I need to finish this poem before my family arrives. ‖ Mi último adiós.",
-    "Bukas ng umaga, babarilin nila ako. ‖ Kailangan kong matapos ang tulang ito bago dumating ang pamilya ko. ‖ Mi último adiós."
+    "Tomorrow morning, they will shoot me. ‖ I need to finish this poem before my family arrives.",
+    "Bukas ng umaga, babarilin nila ako. ‖ Kailangan kong matapos ang tulang ito bago dumating ang pamilya ko."
   ),
   F02: bi(
     "I don’t want Mother to see me afraid. ‖ Perhaps I’ll just ask her if she’s eaten.",
@@ -96,8 +96,8 @@ export const cards = {
     'Pindutin nang matagal ang tinatamaan ng liwanag.\nBitawan agad kung magbago ang isip.'
   ),
   T05: bi(
-    'Lift the page. Read the slip.\nThen choose: the drawer or the tray.',
-    'Iangat ang pahina. Basahin ang papel.\nSaka pumili: ang kahon o ang bandeha.'
+    'Lift the page. Read the slip.\nThen choose: the fire, drawer, or printer’s tray.',
+    'Iangat ang pahina. Basahin ang papel.\nPiliin ang apoy, kahon, o bandeha ng imprenta.'
   ),
   T06: bi(
     "Lift the ledger. Read the envelopes.\nThen choose: the bell or the doctor's bag.",
@@ -106,6 +106,10 @@ export const cards = {
   T07: bi(
     'The pages are safe in the drawer, unread.\nMáximo goes home with his offer still in his coat.',
     'Ligtas sa kahon ang mga pahina, walang nakababasa.\nUmuwi si Máximo, dala pa rin ang alok niya.'
+  ),
+  T24: bi(
+    'WHAT IF? The Noli disappears in the flames.\nNo copies reach the people it was written for.',
+    'PAANO KUNG? Naging abo ang Noli sa apoy.\nWalang siping nakarating sa mga taong pinag-alayan nito.'
   ),
   T08: bi(
     'A patient comes in. The mail boat goes out.\nAt home, others go on answering for his name.',
