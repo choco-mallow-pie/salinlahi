@@ -21,7 +21,9 @@ export function memoryPass() {
       sourceTint: { value: new T.Vector3(1, 1, 1) },
       memoryRoom: { value: 0 },
       sourceMemoryRoom: { value: 0 },
-      grainStrength: { value: .026 }
+      grainStrength: { value: .016 },
+      dreamClock: { value: 0 },
+      dreamDetail: { value: 1 }
     },
     vertexShader: `
       varying vec2 coords;
@@ -32,7 +34,7 @@ export function memoryPass() {
     fragmentShader: `
       uniform sampler2D tDiffuse, outgoing, silhouette;
       uniform float melt, relight, focus, aspect, cold;
-      uniform float memoryRoom, sourceMemoryRoom, grainStrength;
+      uniform float memoryRoom, sourceMemoryRoom, grainStrength, dreamClock, dreamDetail;
       uniform bool reduced, lockedHero;
       uniform vec2 anchor, texel;
       uniform vec3 tint, sourceTint;
@@ -45,30 +47,40 @@ export function memoryPass() {
         return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x),
                    mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y);
       }
-      // A memory is a living photograph, not an old-film overlay. Keep
-      // enough colour and shadow detail to identify the actual objects.
-      // This runs on the existing texture sample, with no additional pass.
+      // A breathing, irregular field of vision: not a sepia LUT or a
+      // fixed oval. Only the periphery moves; the object and HUD stay legible.
+      float dreamPhase() { return reduced ? 0. : dreamClock * 1.28; }
+      float dreamRadius(vec2 uv) {
+        vec2 p = (uv - .5) * 2.;
+        float t = dreamPhase();
+        float r = length(p * vec2(.94, 1.02));
+        float waves = .075 * sin(5.1*p.x + 2.8*p.y + t)
+                    + .046 * sin(3.7*p.y - 4.2*p.x - t*.71)
+                    + .025 * sin(9.1*p.x + 8.3*p.y + t*.53);
+        return r + waves * smoothstep(.30,.95,r) + .055*sin(t);
+      }
       vec3 remembrance(vec3 colour, float room, vec2 uv) {
         if (room < .5) return colour;
         float luma = dot(colour, vec3(.2126, .7152, .0722));
-        vec3 muted = mix(vec3(luma), colour, .38);
-        // Silver-print toe and shoulder: lifted blacks, softer highlights,
-        // a readable midtone curve without crushing the darker props.
-        float silver = luma * .90 + .038;
-        muted += silver - luma;
+        vec3 muted = mix(vec3(luma), colour, .55);
+        muted += (.94*luma + .023) - luma;
         float shadow = 1. - smoothstep(.10, .68, luma);
         float light = smoothstep(.33, .92, luma);
         vec3 shadowInk = room < 1.5 ? vec3(-.025, .014, .054) : vec3(-.016, .038, .018);
         vec3 paperLight = room < 1.5 ? vec3(.029, .025, .016) : vec3(.052, .029, -.013);
         muted += shadowInk * shadow + paperLight * light;
-        // Static, fine-grained texture avoids distracting flicker and
-        // keeps a matched prop's silhouette stable throughout a transition.
+        float r = dreamRadius(uv);
+        // A translucent, luminous haze rolls in just inside the dark edge.
+        float veil = smoothstep(.36,.88,r) * (1.-smoothstep(.92,1.30,r));
+        float breathe = .83 + .17*sin(dreamPhase()*.71 + .8);
+        vec3 mist = room < 1.5 ? vec3(.51,.57,.63) : vec3(.56,.62,.57);
+        muted = mix(muted, mist, .24*veil*breathe);
+        // Broken, soft black corners. No solid overlay, bars or blackout.
+        float rim = smoothstep(.59,1.33,r);
         vec2 p = floor(uv / texel);
         float grain = fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5;
         muted += grain * grainStrength * (.45 + .55 * (1. - abs(2. * luma - 1.)));
-        float edge = smoothstep(.23, .73, length((uv - .5) * vec2(1., 1.06)));
-        // Soft optical falloff, not a heavy black border or letterbox.
-        return clamp(muted * (1. - .21 * edge), 0., 1.);
+        return clamp(mix(muted, vec3(.008,.011,.014), rim*.94), 0., 1.);
       }
       vec3 grade(vec3 colour, vec3 colourTint, float room) {
         #ifdef TONE_MAPPING
@@ -76,12 +88,27 @@ export function memoryPass() {
         #endif
         return remembrance(linearToOutputTexel(vec4(colour, 1.)).rgb * colourTint, room, coords);
       }
-      vec3 readRoom(sampler2D room, vec2 uv, float blur, vec3 roomTint, float memoryStyle) {
+      vec3 readRoom(sampler2D room, vec2 uv, float blur, vec3 roomTint, float memoryStyle, float hero) {
         vec3 light=texture2D(room, uv).rgb;
         if (blur > .12) {
           vec2 d = texel * blur;
           light = light * .30 + .175 * (texture2D(room, uv+d).rgb + texture2D(room, uv-d).rgb
                     + texture2D(room, uv+vec2(d.x,-d.y)).rgb + texture2D(room, uv+vec2(-d.x,d.y)).rgb);
+        }
+        else if (memoryStyle > .5 && hero < .01) {
+          // Two extra reads only in peripheral memory pixels. No additional
+          // render targets/passes and no camera displacement. Slow waves in
+          // the sampling direction create an optical, watery defocus.
+          float edge = smoothstep(.40,.94,dreamRadius(coords));
+          if (edge > .015) {
+            vec2 p = (coords-.5)*2.;
+            float t = dreamPhase();
+            vec2 wave = vec2(sin(4.5*p.y + t), cos(4.*p.x - t*.73));
+            vec2 d = (p + .42*wave) * edge * (.0015 + .0025*dreamDetail);
+            vec3 soft = .5 * (texture2D(room, clamp(uv+d,.001,.999)).rgb
+                           + texture2D(room, clamp(uv-d,.001,.999)).rgb);
+            light = mix(light, soft, edge*.67);
+          }
         }
         return grade(light,roomTint,memoryStyle);
       }
@@ -92,10 +119,10 @@ export function memoryPass() {
         float keepSharp=melt<0. ? 1.-smoothstep(.13,.42,distanceToProp) : hero;
         float blur=focus*(1.-keepSharp)*(1.4+2.3*smoothstep(.07,.56,distanceToProp));
         vec3 colour;
-        if (melt<0. || melt>=.99999) colour=readRoom(tDiffuse,uv,blur,tint,memoryRoom);
-        else if (melt<=.00001) colour=readRoom(outgoing,uv,blur,sourceTint,sourceMemoryRoom);
+        if (melt<0. || melt>=.99999) colour=readRoom(tDiffuse,uv,blur,tint,memoryRoom,hero);
+        else if (melt<=.00001) colour=readRoom(outgoing,uv,blur,sourceTint,sourceMemoryRoom,hero);
         else if (reduced || hero>=.999) {
-          colour=mix(readRoom(outgoing,uv,blur,sourceTint,sourceMemoryRoom),readRoom(tDiffuse,uv,blur,tint,memoryRoom),relight);
+          colour=mix(readRoom(outgoing,uv,blur,sourceTint,sourceMemoryRoom,hero),readRoom(tDiffuse,uv,blur,tint,memoryRoom,hero),relight);
         } else {
             // The first change touches the desk beneath the lower edge of the prop.
             // Gravity stretches the uneven advancing contour into downward strands.
@@ -117,8 +144,8 @@ export function memoryPass() {
               oldUV = mix(oldUV, uv, texture2D(silhouette, oldUV).r);
               newUV = mix(newUV, uv, texture2D(silhouette, newUV).r);
             }
-            vec3 oldRoom = readRoom(outgoing, oldUV, blur, sourceTint,sourceMemoryRoom);
-            vec3 newRoom = readRoom(tDiffuse, newUV, blur, tint,memoryRoom);
+            vec3 oldRoom = readRoom(outgoing, oldUV, blur, sourceTint,sourceMemoryRoom,hero);
+            vec3 newRoom = readRoom(tDiffuse, newUV, blur, tint,memoryRoom,hero);
             colour = mix(oldRoom, newRoom, revealed);
             float lip = 1. - smoothstep(0., .012, abs(boundary));
             colour = colour * (1. - edge * .09) + vec3(.23, .18, .12) * lip * edge * (.45 + .25 * drips);

@@ -314,7 +314,8 @@ export class Stage {
     this.composer.addPass(this.pass);
     this.pass.uniforms.outgoing.value = this.outgoing.texture;
     this.pass.uniforms.silhouette.value = this.matte.texture;
-    this.pass.uniforms.grainStrength.value = quality.name === 'lite' ? .016 : .026;
+    this.pass.uniforms.grainStrength.value = quality.name === 'lite' ? .010 : .016;
+    this.pass.uniforms.dreamDetail.value = quality.name === 'lite' ? .55 : 1;
     this.setRoom(0);
     this.resize();
   }
@@ -646,7 +647,9 @@ export class Stage {
     );
   }
 
-  draw(time: number) {
+  draw(time: number, reducedMotion?: boolean) {
+    this.pass.uniforms.dreamClock.value = time;
+    if (reducedMotion !== undefined) this.pass.uniforms.reduced.value = reducedMotion;
     this.carryFold();
     this.pass.uniforms.cold.value = clamp(this.cold, 0, 1);
     this.air.material.uniforms.clock.value = time;

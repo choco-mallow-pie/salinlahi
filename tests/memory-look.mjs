@@ -48,8 +48,11 @@ try {
       const gl=renderer.getContext(), buf=new Uint8Array(w*h*4);
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);return buf;
     }
-    function renderPhoto(room){
+    function renderPhoto(room,clock=0,reduced=false,detail=1){
       pass.uniforms.memoryRoom.value=room;
+      pass.uniforms.dreamClock.value=clock;
+      pass.uniforms.reduced.value=reduced;
+      pass.uniforms.dreamDetail.value=detail;
       renderer.setRenderTarget(composer.readBuffer);
       renderer.render(sourceScene,ortho);
       renderer.setRenderTarget(null);
@@ -80,7 +83,23 @@ try {
       }
       const c=renderPhoto(0);let restoreError=0;
       for(let i=0;i<a.length;i++)restoreError=Math.max(restoreError,Math.abs(a[i]-c[i]));
-      grades.push({name,meanRgbChange:diff/(w*h*3),chromaRatio:satB/satA,lumaRange:max-min,restoreError});
+      function delta(a,b,region=()=>true){
+        let sum=0,n=0;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const r=Math.hypot((x+.5)/w*2-1,(y+.5)/h*2-1);
+          if(!region(r))continue;
+          for(let k=0;k<3;k++){const i=4*(y*w+x)+k;sum+=Math.abs(a[i]-b[i]);n++;}
+        }
+        return sum/n;
+      }
+      const breath=renderPhoto(room,1.23);
+      const reducedA=renderPhoto(room,0,true),reducedB=renderPhoto(room,2,true);
+      const presentLater=renderPhoto(0,3);
+      const liteA=renderPhoto(room,0,false,.55),liteB=renderPhoto(room,1.23,false,.55);
+      grades.push({name,meanRgbChange:diff/(w*h*3),chromaRatio:satB/satA,lumaRange:max-min,restoreError,
+        rimMotion:delta(b,breath,r=>r>.82&&r<1.25),centreMotion:delta(b,breath,r=>r<.25),
+        reducedMotion:delta(reducedA,reducedB),presentMotion:delta(a,presentLater),
+        liteRimMotion:delta(liteA,liteB,r=>r>.82&&r<1.25)});
       tex.dispose();
     }
     composer.dispose();
@@ -155,9 +174,14 @@ try {
     realComposer.dispose();realPass.dispose();renderer.dispose();
     return {grades,transitions};
   });
+  assert.deepEqual(errors,[]);
   for(const g of result.grades){
     assert.ok(g.meanRgbChange>4 && g.chromaRatio<.95 && g.lumaRange>55,JSON.stringify(g));
     assert.equal(g.restoreError,0);
+    assert.ok(g.rimMotion>2 && g.liteRimMotion>2,JSON.stringify(g));
+    assert.equal(g.centreMotion,0);
+    assert.equal(g.reducedMotion,0);
+    assert.equal(g.presentMotion,0);
   }
   for(const t of result.transitions){
     assert.ok(t.startMoved<1e-8&&t.firstMeanError<1.5,JSON.stringify(t));
@@ -166,7 +190,6 @@ try {
     assert.equal(t.sourceStyle,t.entering?0:t.id+1);
     assert.equal(t.targetStyle,t.entering?t.id+1:0);
   }
-  assert.deepEqual(errors,[]);
   if(output)await page.screenshot({path:path.join(output,'memory-comparison.jpg'),type:'jpeg',quality:88});
   console.log(JSON.stringify(result,null,2));
 }finally{await browser?.close();await server.close()}

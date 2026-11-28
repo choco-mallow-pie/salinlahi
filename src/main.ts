@@ -1397,7 +1397,7 @@ function animate(now: number) {
       '--hold-fill',
       held ? Math.min(1, (time - held.since) / holdSeconds) * 100 + '%' : '0%'
     );
-    stage.draw(time);
+    stage.draw(time, reducedMotion.matches);
   }
   requestAnimationFrame(animate);
 }
