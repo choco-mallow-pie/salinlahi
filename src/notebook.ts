@@ -1,5 +1,6 @@
 import { bi, read, type Language, type Line } from './history';
 import './notebook.css';
+import './notebook-paper.css';
 
 export type NotebookSection = 'berlin' | 'hongKong' | 'fort';
 export type NotebookProgress = {
