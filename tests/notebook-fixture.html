@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Talaang Aklat component QA</title></head>
+<body style="background: #28322e; margin:0;">
+<main id="ui"></main>
+<script type="module">
+  import { GameUI } from '/src/ui.ts';
+  const model = {
+    state: 'HubExploration', lang: 'en', muted: false, captions: true, hasSave: false,
+    standing: false, studyingStove: false, locked: false, speed: 1, place: 'Fort Santiago',
+    heading: 'Before the visit', objective: 'A quiet afternoon in the death cell.',
+    hint: '', evidenceTitle: '', evidenceText: '', evidenceSource: '', page: 0,
+    paused: false, holdSeconds: 0.8, notebookReady: false, ready: true,
+    notebookOpen: false, notebookSection: 'fort',
+    notebookProgress: {
+      berlin: { visited: false, phase: 0, echoed: false },
+      hongKong: { visited: false, phase: 0, echoed: false },
+      fort: { step: 0, hollow: false },
+    },
+  };
+  const ui = new GameUI(document.getElementById('ui'), (name, value) => {
+    if (name === 'notebook-toggle') model.notebookOpen = !model.notebookOpen;
+    if (name === 'notebook-section') model.notebookSection = value;
+    if (name === 'lang') model.lang = model.lang === 'en' ? 'tl' : 'en';
+    ui.render(model);
+  });
+  ui.render(model);
+  window.__journal = { model, refresh: () => ui.render(model) };
+  window.addEventListener('keydown', e => {
+    if (['KeyF', 'Escape'].includes(e.code) && !e.repeat) {
+      model.notebookOpen = e.code === 'Escape' ? false : !model.notebookOpen;
+      ui.render(model);
+    }
+  });
+</script>
+</body>
+</html>

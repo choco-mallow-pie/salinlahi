@@ -1,0 +1,312 @@
+#journal-hud {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--header-h) + max(0px, env(safe-area-inset-top)) + 12px);
+  right: var(--gutter);
+  pointer-events: auto;
+}
+.game-interface .journal-trigger {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 5px 11px 5px 6px;
+  border: 1px solid #bfa27396;
+  background: #241d16d9;
+  box-shadow: 0 5px 19px #0008, inset 0 0 0 1px #f6e2ba14;
+  color: #efe3cb;
+  transition: border-color .2s, background .2s, color .2s, box-shadow .2s;
+}
+.journal-trigger .journal-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 45px;
+  background: linear-gradient(136deg, #dbc08e, #ad8757 94%);
+  clip-path: polygon(6% 0, 48% 2%, 91% 0, 100% 14%, 97% 90%, 86% 100%, 51% 97%, 9% 100%, 1% 85%, 3% 25%);
+  box-shadow: inset 0 0 6px #51392070;
+}
+.journal-glyph { display: block; width: 39px; height: 39px; }
+.journal-trigger-text { display: grid; gap: 3px; text-align: left; }
+.journal-trigger-text strong {
+  font: 500 19px/.95 var(--serif);
+  letter-spacing: .015em;
+}
+.journal-trigger-text small {
+  font: 400 10px/1.1 var(--sans);
+  color: #d0bb96;
+}
+.journal-trigger kbd {
+  margin-left: 8px;
+  color: #f2ddb0;
+  border-color: #d1b27b9b;
+}
+.game-interface .journal-trigger:hover,
+.game-interface .journal-trigger:focus-visible {
+  border-color: #f4d389;
+  color: #ffe4a1;
+  background: #322517f2;
+  box-shadow: 0 0 19px #efb84b55, inset 0 0 0 1px #d7ac5a70;
+}
+.journal-trigger:hover .journal-icon,
+.journal-trigger:focus-visible .journal-icon {
+  filter: drop-shadow(0 0 8px #f9cc70a3);
+}
+#journal-overlay { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+#journal-overlay:has(.journal-scrim) { pointer-events: auto; }
+[data-notebook-open='true'] #world-markers,
+[data-notebook-open='true'] #marker-tip { visibility: hidden !important; }
+.journal-scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: clamp(17px, 3.4vh, 39px) clamp(12px, 4vw, 40px);
+  background: #100e0bc9;
+  backdrop-filter: blur(4px);
+}
+.journal-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(840px, 95vw);
+  max-height: min(90vh, 780px);
+  min-height: min(570px, 83vh);
+  overflow: hidden;
+  pointer-events: auto;
+  color: #3b2a1b;
+  background-color: #e2c99c;
+  background-image:
+    radial-gradient(ellipse at 4% 4%, #79502852, transparent 30%),
+    radial-gradient(ellipse at 98% 93%, #74502f4d, transparent 31%),
+    radial-gradient(ellipse at 39% 74%, #f8e9c685, transparent 55%),
+    linear-gradient(105deg, #bfa071, #eedcba 11%, #ead3a8 61%, #c49e6c),
+    var(--print-grain);
+  box-shadow: 0 12px 55px #000b, inset 0 0 0 3px #ab825570, inset 0 0 40px #71471d6b;
+  clip-path: polygon(0 2.5%, 1.2% 1.5%, 3.1% 2.1%, 5% .6%, 15% 1.3%, 22% .5%, 42% 1.2%, 61% 0, 81% 1.2%, 96% .6%, 99% 2.2%, 98.8% 13%, 100% 26%, 99% 42%, 100% 63%, 98.7% 78%, 100% 93%, 98.5% 97%, 94% 98.5%, 83% 97.8%, 68% 99.5%, 49% 98.7%, 30% 100%, 14% 98.6%, 5% 99.5%, 1% 98%, 1.7% 79%, .5% 65%, 1.5% 47%, 0 29%);
+}
+.journal-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .37;
+  background-image: var(--print-grain);
+  background-size: 115px 115px;
+  mix-blend-mode: multiply;
+}
+.journal-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px clamp(25px, 4vw, 45px) 15px;
+  border-bottom: 1px solid #936c3a77;
+}
+.journal-seal { display: grid; place-items: center; width: 46px; flex: none; }
+.journal-heading h1 {
+  color: #46301c;
+  font: 500 clamp(34px, 4vw, 50px)/.9 'Manuscript Hand', var(--serif);
+}
+.journal-heading .journal-overline {
+  color: #725332;
+  font: 600 10px/1.5 var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+.game-interface .journal-close {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 3px;
+  margin-left: auto;
+  color: #50331d;
+  border-bottom: 1px solid #8b6539;
+  font: 600 12px/1.1 var(--sans);
+}
+.journal-close kbd {
+  color: #5c452b;
+  border-color: #97744c;
+}
+.journal-close span:last-child { font-size: 24px; line-height: 12px; }
+.journal-columns {
+  display: grid;
+  grid-template-columns: minmax(180px, 29%) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.journal-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 24px 12px 20px clamp(22px, 4vw, 36px);
+  border-right: 1px solid #87663d7a;
+  background: linear-gradient(90deg, #9b714323, transparent 97%);
+}
+.journal-side-title {
+  color: #765337;
+  font: 600 10px/1.4 var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+}
+.game-interface .journal-chapter {
+  display: flex;
+  gap: 11px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 55px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #8e694344;
+  color: #513a27;
+  font: 500 21px/1 var(--serif);
+  text-align: left;
+}
+.journal-chapter .journal-number { color: #80674b; font: 600 10px var(--sans); }
+.journal-chapter small {
+  display: block;
+  margin-top: 4px;
+  color: #876c4c;
+  font: 500 11px/1 var(--sans);
+}
+.journal-chapter.is-selected {
+  border-bottom-color: #8d5f2d;
+  color: #5e361a;
+  background: linear-gradient(90deg, #c9964255, transparent 88%);
+}
+.journal-side-note {
+  margin-top: auto !important;
+  padding: 22px 5px 0;
+  color: #796143;
+  font: italic 500 17px/1.25 var(--serif);
+}
+.journal-ink-action { transition: color .15s, text-shadow .18s, background .15s; }
+.game-interface .journal-ink-action:hover,
+.game-interface .journal-ink-action:focus-visible {
+  color: #995a0f;
+  text-shadow: 0 0 7px #e9b94ea9, 0 0 15px #f2cb7691;
+}
+.game-interface .journal-ink-action:hover small,
+.game-interface .journal-ink-action:focus-visible small { color: #a16f2a; }
+.journal-leaf {
+  min-height: 0;
+  overflow: auto;
+  padding: 25px clamp(22px, 4.4vw, 55px) 25px clamp(19px, 3.6vw, 39px);
+}
+.journal-place {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: #795c3b;
+  border-bottom: 1px solid #85643b66;
+  padding-bottom: 7px;
+  font: 600 11px/1 var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.journal-leaf h2 {
+  color: #3b291b;
+  margin: 15px 0 5px;
+  font: italic 500 clamp(30px, 3vw, 42px)/1 var(--serif);
+}
+.journal-leaf-intro {
+  color: #735b3c;
+  font: 500 13px/1.35 var(--sans);
+  margin-bottom: 16px !important;
+}
+.journal-entries { display: grid; gap: 4px; }
+.journal-entry {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px dashed #94764c87;
+}
+.journal-entry-index {
+  color: #765b36;
+  font: 500 13px/1 var(--serif);
+  padding-top: 5px;
+}
+.journal-entry h3 {
+  color: #39291b;
+  margin: 0 0 3px;
+  font: 600 20px/1.15 var(--serif);
+}
+.journal-entry p {
+  color: #4b392a;
+  font: 500 15px/1.35 var(--serif);
+}
+.journal-entry.is-undiscovered { opacity: .64; }
+.journal-entry.is-undiscovered h3 { color: #665d4d; }
+.journal-reflection {
+  position: relative;
+  margin-top: 19px;
+  border-left: 2px solid #a27740;
+  padding: 0 0 1px 14px;
+}
+.journal-reflection > span {
+  color: #79562c;
+  font: 600 11px/1.3 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.journal-reflection p {
+  margin: 7px 0 !important;
+  color: #49311d;
+  font: italic 500 23px/1.17 var(--serif);
+}
+.journal-reflection small { color: #816749; font: 400 11px/1.3 var(--sans); }
+.journal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px clamp(25px, 4vw, 45px) 18px;
+  border-top: 1px solid #9171456b;
+  color: #715436;
+  font: 600 10px/1.3 var(--sans);
+  letter-spacing: .05em;
+}
+[data-notebook-open='true'] #game-header,
+[data-notebook-open='true'] #game-view { pointer-events: none; }
+@media (max-width: 650px) {
+  #journal-hud { top: calc(var(--header-h) + 8px); right: 10px; }
+  .game-interface .journal-trigger { min-height: 43px; padding: 2px 7px; gap: 5px; }
+  .journal-trigger .journal-icon { width: 34px; height: 36px; }
+  .journal-glyph { width: 33px; height: 33px; }
+  .journal-trigger-text { display: none; }
+  .journal-trigger kbd { margin-left: 3px; }
+  .journal-paper { width: 96vw; max-height: 94vh; min-height: 0; }
+  .journal-heading { padding: 20px 24px 11px; }
+  .journal-heading h1 { font-size: 34px; }
+  .journal-columns { display: flex; flex-direction: column; }
+  .journal-chapters {
+    flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 10px 20px;
+    border-right: 0; border-bottom: 1px solid #87663d7a;
+  }
+  .journal-side-title, .journal-side-note { display: none; }
+  .game-interface .journal-chapter {
+    flex: 1; min-width: 80px; min-height: 40px; padding: 7px 3px;
+    gap: 4px; font-size: 16px;
+  }
+  .journal-chapter .journal-number { font-size: 8px; }
+  .journal-chapter small { font-size: 9px; margin-top: 3px; }
+  .journal-leaf { padding: 15px 25px; min-height: 0; }
+  .journal-entry { padding: 9px 0; }
+  .journal-entry h3 { font-size: 18px; }
+  .journal-entry p { font-size: 14px; }
+  .journal-footer { padding: 9px 24px 14px; font-size: 9px; }
+  .journal-footer span:last-child { display: none; }
+}
+@media (max-height: 550px) {
+  .journal-paper { min-height: 0; max-height: 95vh; }
+  .journal-heading { padding-top: 14px; }
+  .journal-chapters { padding-top: 13px; }
+  .journal-side-note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal-ink-action, .journal-trigger { transition: none; }
+  .journal-scrim { backdrop-filter: none; }
+}

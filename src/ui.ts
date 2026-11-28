@@ -1,6 +1,7 @@
 import './style.css';
 import { fort, memories, read, type Language } from './history';
 import { cards } from './dialogue';
+import { notebookHud, notebookSpread, type NotebookSection, type NotebookProgress } from './notebook';
 
 export type Marker = {
   key: string;
@@ -37,6 +38,9 @@ export type View = {
   paused: boolean;
   holdSeconds: number;
   notebookReady: boolean;
+  notebookOpen: boolean;
+  notebookSection: NotebookSection;
+  notebookProgress: NotebookProgress;
   ready: boolean;
 };
 
@@ -182,7 +186,7 @@ function pauseMenu(v: View) {
       <label>${en ? 'Hold duration' : 'Tagal ng pagdiin'} <select id="hold-duration">${[0.5, 0.8, 1.2].map((length) => `<option value="${length}" ${length === v.holdSeconds ? 'selected' : ''}>${length.toFixed(1)} s</option>`).join('')}</select></label>
       <label>${en ? 'Look speed' : 'Bilis ng lingon'} <input id="look-speed" type="range" min="0.45" max="1.55" step=".05" value="${v.speed}"></label>
       ${v.canChangeMode ? `<div class="setting-row"><span>${en ? 'Perspective' : 'Pananaw'}</span><button type="button" class="setting-toggle" data-action="mode">${v.walkingMode ? (en ? 'Standing' : 'Nakatayo') : (en ? 'Seated' : 'Nakaupo')}</button></div>` : ''}
-      <p class="settings-keyguide">${en ? 'WASD · Move / Mouse · Look / Hold E or left mouse · Act / G · Stand or sit / H · Guidance / R · Replay / P · Pause' : 'WASD · Galaw / Mouse · Tingin / Diinan ang E o kaliwang mouse · Kumilos / G · Tayo o upo / H · Gabay / R · Ulitin / P · Hinto'}</p>
+      <p class="settings-keyguide">${en ? 'WASD · Move / Mouse · Look / Hold E or left mouse · Act / F · Journal / G · Stand or sit / H · Guidance / R · Replay / P · Pause' : 'WASD · Galaw / Mouse · Tingin / Diinan ang E o kaliwang mouse · Kumilos / F · Talaan / G · Tayo o upo / H · Gabay / R · Ulitin / P · Hinto'}</p>
       ${v.canChangeMode ? `<button class="setting-link" type="button" data-action="guidance">${en ? 'Show current objective' : 'Ipakita ang layunin'}</button>` : ''}
       ${v.canReplay ? `<button class="setting-link" type="button" data-action="listen">${en ? 'Replay last voice line' : 'Pakinggan muli ang huling sinabi'}</button>` : ''}
     </div>
@@ -214,6 +218,10 @@ export class GameUI {
   private header: HTMLElement;
   private layer: HTMLElement;
   private tip: HTMLElement;
+  private hud: HTMLElement;
+  private notebook: HTMLElement;
+  private hudKey = '';
+  private notebookWasOpen = false;
   private nodes = new Map<string, HTMLButtonElement>();
   private headerKey = '';
 
@@ -222,14 +230,16 @@ export class GameUI {
     root.classList.add('game-interface');
     root.style.setProperty('--print-grain', paperGrain());
     root.innerHTML =
-      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div>';
+      '<div id="game-view"></div><header id="game-header"></header><div id="world-markers"></div><div id="marker-tip" role="tooltip" hidden><strong></strong><small></small></div><aside id="journal-hud"></aside><div id="journal-overlay"></div>';
     this.view = root.querySelector('#game-view')!;
     this.header = root.querySelector('#game-header')!;
     this.layer = root.querySelector('#world-markers')!;
     this.tip = root.querySelector('#marker-tip')!;
+    this.hud = root.querySelector('#journal-hud')!;
+    this.notebook = root.querySelector('#journal-overlay')!;
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
-      if (button && !button.disabled) action(button.dataset.action!);
+      if (button && !button.disabled) action(button.dataset.action!, button.dataset.value);
     });
     root.addEventListener('change', (e) => {
       if (e.target instanceof HTMLSelectElement && e.target.id === 'hold-duration')
@@ -246,6 +256,18 @@ export class GameUI {
     const tr = (a: string, b: string) => (en ? a : b);
     this.root.dataset.state = v.state;
     this.root.dataset.paused = String(v.paused);
+    this.root.dataset.notebookOpen = String(v.notebookOpen);
+    const journalAvailable = v.ready && !v.paused &&
+      (v.state === 'HubExploration' || v.state === 'MemoryDiorama');
+    this.hud.hidden = !journalAvailable;
+    if (this.hudKey !== v.lang) {
+      this.hud.innerHTML = notebookHud(v.lang);
+      this.hudKey = v.lang;
+    }
+    this.view.inert = v.notebookOpen;
+    this.header.inert = v.notebookOpen;
+    this.layer.inert = v.notebookOpen;
+    this.hud.inert = v.notebookOpen;
     this.root.lang = v.lang === 'tl' ? 'fil' : 'en';
     this.root.dataset.walking = String(v.standing);
     this.root.dataset.locked = String(v.locked);
@@ -265,15 +287,28 @@ export class GameUI {
     else if (v.state === 'EducationalSummary') this.view.innerHTML = summary(v);
     else if (v.state === 'MatchTransition') this.view.replaceChildren();
     else this.view.innerHTML = immersiveView(v);
-    if (v.paused) {
-      const previous = activeId ? this.view.querySelector<HTMLElement>('#' + CSS.escape(activeId)) :
-        activeAction ? this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]') : null;
-      (previous ?? this.view.querySelector<HTMLElement>('#resume-pause'))?.focus({ preventScroll: true });
-    } else if (v.state === 'TitleScreen' && activeId === 'resume-pause') {
-      this.view.querySelector<HTMLElement>('#menu-settings')?.focus({ preventScroll: true });
-    } else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
-    else if (activeAction)
-      this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]')?.focus({ preventScroll: true });
+    const justClosedNotebook = this.notebookWasOpen && !v.notebookOpen;
+    this.notebookWasOpen = v.notebookOpen;
+    if (v.notebookOpen) {
+      this.notebook.innerHTML = notebookSpread(v.lang, v.notebookSection, v.notebookProgress);
+      const previous = activeId
+        ? this.notebook.querySelector<HTMLElement>('#' + CSS.escape(activeId))
+        : null;
+      (previous ?? this.notebook.querySelector<HTMLElement>('#journal-close'))?.focus({ preventScroll: true });
+    } else {
+      this.notebook.replaceChildren();
+      if (justClosedNotebook) {
+        this.hud.querySelector<HTMLElement>('#journal-trigger')?.focus({ preventScroll: true });
+      } else if (v.paused) {
+        const previous = activeId ? this.view.querySelector<HTMLElement>('#' + CSS.escape(activeId)) :
+          activeAction ? this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]') : null;
+        (previous ?? this.view.querySelector<HTMLElement>('#resume-pause'))?.focus({ preventScroll: true });
+      } else if (v.state === 'TitleScreen' && activeId === 'resume-pause') {
+        this.view.querySelector<HTMLElement>('#menu-settings')?.focus({ preventScroll: true });
+      } else if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
+      else if (activeAction)
+        this.view.querySelector<HTMLElement>('[data-action="' + activeAction + '"]')?.focus({ preventScroll: true });
+    }
     this.hint(v.hint);
   }
 

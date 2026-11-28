@@ -7,6 +7,7 @@ import { captionCards, nextCaptionCard } from './voice';
 import { Stage } from './stage';
 import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
+import type { NotebookSection } from './notebook';
 
 const quality = selectQuality(location.search, import.meta.env.DEV);
 const previewCadence = new PreviewCadence();
@@ -148,6 +149,8 @@ let ignoreLockMotion = false,
   focusKey: string | null = null,
   keyboardKey: string | null = null;
 let studyingStove = false,
+  notebookOpen = false,
+  notebookSection: NotebookSection = 'fort',
   paused = false,
   restartArmed = false,
   firstArrival = false;
@@ -373,6 +376,13 @@ function refresh() {
     paused,
     holdSeconds,
     notebookReady: visit.notebookReady,
+    notebookOpen,
+    notebookSection,
+    notebookProgress: {
+      berlin: visit.memories[0],
+      hongKong: visit.memories[1],
+      fort: { step: visit.step, hollow: visit.hollow },
+    },
     ready,
   });
   lastHint = text;
@@ -392,6 +402,10 @@ function cancelInputs() {
   }
 }
 function setState(s: State) {
+  if (notebookOpen) {
+    notebookOpen = false;
+    sound.visibility(paused || document.hidden);
+  }
   studyingStove = false;
   state = s;
   age = 0;
@@ -466,7 +480,7 @@ function setupTargets() {
   add('family', w.stove, bi('Give her the stove', 'Iabot sa kaniya ang kalan'));
 }
 function candidates() {
-  if (motion || paused || !ready) return [];
+  if (motion || paused || notebookOpen || !ready) return [];
   const byKey = (keys: string[]) => keys.map((key) => targets.get(key)!);
   if (state === 'TitleScreen') return [];
   if (state === 'EducationalSummary')
@@ -896,7 +910,7 @@ function framing(): Framing {
   return state === 'MemoryDiorama' ? 'memory' : 'seat';
 }
 function tick(dt: number) {
-  if (paused) return;
+  if (paused || notebookOpen) return;
   if (state === 'MatchTransition') {
     if (!soundMoved && age >= 1.0) {
       soundMoved = true;
@@ -1057,6 +1071,34 @@ function action(name: string, value?: string) {
     window.location.reload();
     return;
   }
+  if (name === 'notebook-toggle') {
+    if (notebookOpen) {
+      notebookOpen = false;
+      sound.visibility(paused || document.hidden);
+      lastFrame = performance.now();
+      refresh();
+      return;
+    }
+    if (!ready || paused || !['HubExploration', 'MemoryDiorama'].includes(state) || motion) return;
+    const useRecentMemory = state === 'MemoryDiorama' ||
+      (visit.step === 0 && visit.memories[current].visited);
+    notebookSection = useRecentMemory ? (current === 0 ? 'berlin' : 'hongKong') : 'fort';
+    notebookOpen = true;
+    cancelInputs();
+    if (locked()) document.exitPointerLock();
+    sound.visibility(true);
+    lastFrame = performance.now();
+    refresh();
+    return;
+  }
+  if (name === 'notebook-section') {
+    if (notebookOpen && (value === 'berlin' || value === 'hongKong' || value === 'fort')) {
+      notebookSection = value;
+      refresh();
+    }
+    return;
+  }
+  if (notebookOpen) return;
   if (name === 'new-game') {
     if (state !== 'TitleScreen' || paused || !ready) return;
     if (saved && !window.confirm(tr(
@@ -1167,7 +1209,7 @@ function track(e: PointerEvent) {
   rig.mouse.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
 }
 function startHold(key: string | null, method: Held['method'], code = '', pointerId = -1, proxy = false) {
-  if (paused || !key || held || speakingFirst() || !active.some((a) => a.key === key)) return;
+  if (paused || notebookOpen || !key || held || speakingFirst() || !active.some((a) => a.key === key)) return;
   if (state === 'MemoryDiorama' && entryReady) return;
   if (state === 'MemoryDiorama' && /^(hesitate|commit)/.test(key) && !heard(memoryCue(4))) {
     once(memoryCue(4));
@@ -1182,7 +1224,7 @@ function controls() {
     const el = e.target as HTMLElement;
     const marker = el.closest<HTMLElement>('[data-marker]');
     const proxy = el.closest<HTMLElement>('[data-hold]');
-    if ((!marker && !proxy && el !== canvas) || paused) return;
+    if ((!marker && !proxy && el !== canvas) || paused || notebookOpen) return;
     if (state === 'TitleScreen') sound.prime();
     else sound.unlock();
     keyboardKey = null;
@@ -1293,6 +1335,23 @@ function controls() {
   });
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (notebookOpen) {
+      if (!e.repeat && (e.code === 'KeyF' || e.code === 'Escape')) {
+        action('notebook-toggle');
+        e.preventDefault();
+      } else if (!e.repeat && e.code === 'KeyP') {
+        action('notebook-toggle');
+        action('pause');
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.code === 'KeyF' && !e.repeat &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) {
+      action('notebook-toggle');
+      e.preventDefault();
+      return;
+    }
     if (paused && e.code === 'Escape') {
       if (!e.repeat) action('pause');
       e.preventDefault();
@@ -1363,21 +1422,21 @@ function controls() {
   document.addEventListener('visibilitychange', () => {
     cancelInputs();
     lastFrame = performance.now();
-    sound.visibility(document.hidden || paused);
+    sound.visibility(document.hidden || paused || notebookOpen);
   });
   window.addEventListener('resize', () => stage.resize());
 }
 function animate(now: number) {
   // In the lightweight preview, skip expensive scene, marker and render work
   // between frames. Gameplay still advances using actual elapsed seconds.
-  if (!document.hidden && !previewCadence.shouldFrame(now, paused ? quality.pausedFps : quality.fps)) {
+  if (!document.hidden && !previewCadence.shouldFrame(now, (paused || notebookOpen) ? quality.pausedFps : quality.fps)) {
     requestAnimationFrame(animate);
     return;
   }
   const real = Math.max(0, (now - lastFrame) / 1000);
   lastFrame = now;
   if (!document.hidden) {
-    let dt = frozen || paused ? 0 : Math.min(real, 0.25);
+    let dt = frozen || paused || notebookOpen ? 0 : Math.min(real, 0.25);
     if (freeze && state === freeze.state && age + dt >= freeze.age) {
       dt = Math.max(0, freeze.age - age);
       freeze = null;
@@ -1392,7 +1451,7 @@ function animate(now: number) {
     age += dt;
     idle += dt;
     tick(dt);
-    if (state !== 'TitleScreen' && !paused) sound.tick();
+    if (state !== 'TitleScreen' && !paused && !notebookOpen) sound.tick();
     document.documentElement.style.setProperty(
       '--hold-fill',
       held ? Math.min(1, (time - held.since) / holdSeconds) * 100 + '%' : '0%'
@@ -1426,6 +1485,8 @@ function diagnostics() {
     evidence: !!evidence,
     cue: currentCue,
     paused,
+    notebookOpen,
+    notebookSection,
     holdSeconds,
     firstArrival,
     entryReady,
