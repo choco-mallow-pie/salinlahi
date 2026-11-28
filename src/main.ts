@@ -3,6 +3,7 @@ import { CameraRig, type Framing } from './camera';
 import { bi, fort, memories, read, type Language, type Line } from './history';
 import { cards, dialogue, type CueId } from './dialogue';
 import { Soundscape } from './sound';
+import { captionCards, nextCaptionCard } from './voice';
 import { Stage } from './stage';
 import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
@@ -160,6 +161,7 @@ let justFinished = false,
   arrivalWait = 0,
   entryReady = false;
 let sentryHeard = false,
+  sentryAt = -1,
   coughHeard = false,
   hintAt = -1,
   alternateUntil = 0,
@@ -217,25 +219,15 @@ function savePrefs() {
   } catch {}
 }
 function spokenCard() {
-  if (!currentCue || speechAge < 3 || !line(dialogue[currentCue]).includes('‖')) return 0;
-  return speechEnded || sound.voiceStatus.card === 1 ? 1 : 0;
+  if (!currentCue) return 0;
+  return nextCaptionCard(captionCards[lang][currentCue].length, subtitleCard,
+    speechAge - subtitleChangedAt, sound.voiceStatus.card, speechEnded);
 }
 function caption() {
   const card = spokenCard();
   if (subtitleCard !== card) subtitleChangedAt = speechAge;
   subtitleCard = card;
-
-  let text = '';
-  if (currentCue && captions) {
-    const parts = line(dialogue[currentCue])
-      .split('‖')
-      .map((s) => s.trim());
-    text = parts[Math.min(card, parts.length - 1)];
-    if (currentCue === 'F04' && card === 1)
-      text +=
-        '\n' + tr('Farewell, dear ones. To die is to rest.', 'Paalam, mga mahal. Ang mamatay ay magpahinga.');
-    if (currentCue === 'F07' && card === 1 && lang === 'tl') text += '\nMay laman sa loob.';
-  }
+  const text = currentCue && captions ? captionCards[lang][currentCue][card].text : '';
   ui.caption(
     currentCue === 'F08' ? tr('A woman in the doorway', 'Isang babae sa may pinto') : 'José Rizal',
     text
@@ -281,12 +273,14 @@ function speechTick(dt: number) {
   speechAge += dt;
   if (spokenCard() !== subtitleCard) caption();
   if (!speechEnded || speechAge < 3) return;
+  if (captions && (subtitleCard < captionCards[lang][currentCue].length - 1 ||
+      speechAge - subtitleChangedAt < 3)) return;
   if (!heard(currentCue)) {
     visit.heard.push(currentCue);
     save();
   }
   afterVoice += dt;
-  if (afterVoice >= 0.35 && (!captions || speechAge - subtitleChangedAt >= 3)) nextLine();
+  if (afterVoice >= 0.35) nextLine();
 }
 function heading() {
   if (state === 'MemoryDiorama') return line(memory().title);
@@ -353,6 +347,7 @@ function hudHint() {
 }
 function refresh() {
   const text = hudHint();
+  const poemTitle = state === 'HubExploration' && firstArrival && sentryHeard && age - sentryAt < 4;
   ui.render({
     state,
     lang,
@@ -363,11 +358,11 @@ function refresh() {
     walkingMode: standing,
     canChangeMode: canChangeMode(),
     canReplay: !!lastCue && !currentCue && heard(lastCue),
-    showLocation: age < 5 && ['HubExploration', 'MemoryDiorama'].includes(state),
+    showLocation: poemTitle || (age < 5 && ['HubExploration', 'MemoryDiorama'].includes(state)),
     studyingStove,
     locked: locked(),
     speed,
-    place: line(state === 'MemoryDiorama' ? (current === 0 ? cards.T02 : cards.T03) : cards.T01),
+    place: line(poemTitle ? cards.T01b : state === 'MemoryDiorama' ? (current === 0 ? cards.T02 : cards.T03) : cards.T01),
     heading: heading(),
     objective: objective(),
     hint: text,
@@ -675,10 +670,9 @@ function begin(capture = false) {
     setState('HubExploration');
     firstArrival = !heard('F02') && visit.step === 0 && !visit.memories.some((m) => m.visited);
     sentryHeard = false;
+    sentryAt = -1;
     if (!firstArrival && visit.step >= 1 && visit.step <= 3) {
       once('F04');
-      if (visit.step >= 2) once('F05');
-      if (visit.step === 3) once('F06');
     }
     if (visit.hollow && !heard('F03')) once('F03');
     if (visit.step === 3 && !visit.lidOpen) {
@@ -870,7 +864,7 @@ function apply(target: Target) {
     motion = 'fold';
     motionAge = 0;
     sound.play('fold');
-    once('F05');
+    // Revised screenplay: folding is silent except for the physical sound.
     stage.fold(0);
   } else if (key === 'tuck') {
     studyingStove = false;
@@ -879,7 +873,7 @@ function apply(target: Target) {
     motionAge = 0;
     stage.pickUpLetter();
     sound.play('paper');
-    once('F06');
+    // Revised screenplay: concealment is silent except for the physical sound.
   } else if (key === 'family') {
     visit.step = 4;
     quietFor = 0;
@@ -930,12 +924,19 @@ function tick(dt: number) {
   speechTick(dt);
   if (firstArrival && state === 'HubExploration') {
     if (age >= 3) once('F01');
-    if (age >= 10 && !sentryHeard) {
+    // The revised opening has three cards. Wait for the actual voice/captions
+    // instead of assuming the old ten-second recording duration.
+    if (heard('F01') && !currentCue && !sentryHeard) {
       sentryHeard = true;
+      sentryAt = age;
       sound.play('sentry');
+      refresh();
     }
-    if (age >= 14) once('F02');
-    if (age >= 22 && heard('F02')) {
+    if (sentryHeard && age - sentryAt >= 4 && !heard('F02') && currentCue !== 'F02') {
+      ui.hideLocation();
+      once('F02');
+    }
+    if (heard('F02') && !currentCue) {
       firstArrival = false;
       idle = 0;
       refresh();
@@ -1013,7 +1014,7 @@ function tick(dt: number) {
       cancelHold();
     else if (time - held.since >= holdSeconds) apply(target);
   }
-  if (age >= 5 && age - dt < 5) ui.hideLocation();
+  if (age >= 5 && age - dt < 5 && !(state === 'HubExploration' && firstArrival && sentryHeard && age - sentryAt < 4)) ui.hideLocation();
   const text = hudHint();
   if (text !== lastHint) {
     lastHint = text;

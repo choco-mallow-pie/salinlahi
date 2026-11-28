@@ -38,7 +38,7 @@ for (const room of [0,1,2]) {
 const main = await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 assert.match(main,/standing = true;\s*rig\.spawnStanding\(visit\.room\)/);
 assert.match(main,/if \(capture && foot\(\)\) lock\(\)/);
-assert.match(main,/if \(age >= 5 && age - dt < 5\) ui\.hideLocation\(\)/);
+assert.match(main,/age >= 5 && age - dt < 5.*ui\.hideLocation\(\)/);
 assert.match(main,/KeyH'\) action\('guidance'\)/);
 assert.match(main,/KeyR'\) action\('listen'\)/);
 

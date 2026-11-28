@@ -1,76 +1,84 @@
 import { bi } from './history';
 
-// Spoken lines and exhibit text from the production screenplay, sections 8 and 9.
+// Spoken dialogue: revised 29 Nov 2026 screenplay, sections 5–6 and 8.
+// Existing gameplay-dependent cards remain until the corresponding mechanics are implemented.
 export const dialogue = {
   F01: bi(
-    'Tomorrow at dawn, the firing squad. This afternoon, my family— under guard, a few minutes.',
-    'Bukas ng madaling-araw, babarilin ako. ‖ Ngayong hapon, ang pamilya ko— may bantay, ilang minuto lang.'
+    "Tomorrow morning, they will shoot me. ‖ I need to finish this poem before my family arrives. ‖ Mi último adiós.",
+    "Bukas ng umaga, babarilin nila ako. ‖ Kailangan kong matapos ang tulang ito bago dumating ang pamilya ko. ‖ Mi último adiós."
   ),
   F02: bi(
-    "What do I say to them? That I'm at peace— no. I'll ask if they've eaten.",
-    "Ano'ng sasabihin ko sa kanila? Na panatag na ang loob ko— hindi. ‖ Itatanong ko kung kumain na sila."
+    "I don’t want Mother to see me afraid. ‖ Perhaps I’ll just ask her if she’s eaten.",
+    "Ayokong makita ni Inay na natatakot ako. ‖ Siguro tatanungin ko na lang kung kumain na siya."
   ),
   B01: bi(
-    "The Noli is finished. I can't pay the printer. ‖ Máximo will— Máximo offers. I haven't said yes.",
-    'Tapos na ang Noli. Wala akong pambayad sa imprenta. ‖ Si Máximo ang magbabayad— nag-aalok si Máximo. Hindi pa ako pumapayag.'
+    "I wrote this book so people would know what’s happening back home.",
+    "Isinulat ko ang aklat na ito para malaman ng mga tao ang nangyayari sa ating bayan."
   ),
   B02: bi(
-    "The printer's estimate— where I wouldn't have to look.",
-    'Ang kuwenta ng imprenta— isiningit ko kung saan hindi ko makikita.'
+    "Two thousand copies. I don’t have enough money to print them.",
+    "Dalawang libong sipi. Hindi sapat ang pera ko para mailimbag ang mga iyon."
   ),
   B03: bi(
-    'Two thousand copies. Below, in my pencil: Viola— a loan. Not a gift.',
-    'Dalawang libong sipi. Sa ibaba, sulat-lapis ko: Viola— pautang. Hindi regalo.'
+    "Máximo is willing to lend me the money. ‖ But I don’t know when I’ll be able to pay him back.",
+    "Handang magpautang si Máximo. ‖ Pero hindi ko alam kung kailan ko siya mababayaran."
   ),
   B04: bi(
-    'Taking it costs me— say it— my pride. The drawer costs nothing, and prints nothing.',
-    'Kapag tinanggap ko, ang kapalit— sabihin na— ang amor propio ko. ‖ Sa kahon, walang kapalit, at walang malilimbag.'
+    "I could destroy these pages and owe no one anything. ‖ But if I give up now, who will hear the stories of my people?",
+    "Puwede kong sunugin ang mga pahinang ito at wala akong uutangan. ‖ Pero kung susuko ako ngayon, sino ang makaririnig sa kuwento ng ating mga kababayan?"
   ),
   B05: bi(
-    "Print it. Máximo, I'll owe you— gladly. No. Not gladly. But I will.",
-    'Ilimbag na. Máximo, uutang ako sa iyo— nang maluwag sa loob. ‖ Hindi. Hindi maluwag. Pero uutang ako.'
+    "I can’t give up on this book now. Thank you, Máximo. I’ll see this through.",
+    "Hindi ko na puwedeng sukuan ang aklat na ito. Salamat, Máximo. Tatapusin ko ito."
   ),
   H01: bi(
-    "At home, others are punished for my name. ‖ This letter tells the Governor I'm coming— whatever it costs.",
-    'Sa atin, iba ang pinarurusahan dahil sa pangalan ko. ‖ Sabi ng sulat na ito sa Gobernador: uuwi ako— anuman ang kapalit.'
+    "People back home are being punished because of me. ‖ I’ve written to the Governor. I’m going back to face the charges.",
+    "May mga taong pinarurusahan sa atin dahil sa akin. ‖ Sumulat ako sa Gobernador. Uuwi ako para harapin ang mga paratang."
   ),
   H02: bi(
-    "Under today's patients— the two I wrote yesterday.",
-    'Sa ilalim ng mga pasyente ngayong araw— ang dalawang isinulat ko kahapon.'
+    "I wrote these yesterday, in case I never return.",
+    "Isinulat ko ang mga ito kahapon, sakaling hindi na ako makabalik."
   ),
   H03: bi(
-    'One for my family. One for the Filipinos. To be opened after my death.',
-    'Isa para sa pamilya ko. Isa para sa mga Pilipino. ‖ Bubuksan pagkamatay ko.'
+    "One for my family. One for the Filipino people. ‖ They’re to be opened after my death.",
+    "Isa para sa pamilya ko. Isa para sa mga Pilipino. ‖ Bubuksan ang mga ito pagkamatay ko."
   ),
   H04: bi(
-    'My parents are safe here. I could ring for the next patient, and stay, and—',
-    'Ligtas dito ang mga magulang ko. ‖ Puwede kong tawagin ang susunod na pasyente, manatili, at—'
+    "My family is safe here. I have patients who need me. I could stay. ‖ But how can I let innocent people suffer in my place?",
+    "Ligtas dito ang pamilya ko. May mga pasyenteng nangangailangan sa akin. Puwede akong manatili rito. ‖ Pero paano ko hahayaang magdusa ang mga inosente dahil sa akin?"
   ),
   H05: bi(
-    'Keep these for me, Doctor. If I die— after. Open them after.',
-    'Pakitago mo ito, Doktor. Kung mamatay ako— pagkamatay ko. Saka mo buksan.'
+    "Please keep these for me, Doctor. Open them only after my death.",
+    "Pakitago ang mga ito, Doktor. Buksan mo lang kapag patay na ako."
   ),
   F03: bi(
-    'My supper stove. Under the lid— nothing. Or rather: room. One page, folded small.',
-    'Ang kalan ko, pang-init ng hapunan. Sa ilalim ng takip— wala. ‖ O, mas tama: may puwang. Isang pahina, tiniklop nang maliit.'
+    "Maybe I can hide the poem in here.",
+    "Baka puwede kong itago rito ang tula."
   ),
   F04: bi(
-    'One line left. Something grander— no. Only this. ‖ ¡Adiós, queridos seres, morir es descansar!',
-    'Isang taludtod na lang. Sana mas matayog— hindi. Ito lang. ‖ ¡Adiós, queridos seres, morir es descansar!'
-  ),
-  F05: bi(
-    'A title— let them give it one. Folded in four. Small as nothing.',
-    'Pamagat— sila na ang bahala. Tiklop sa apat. Maliit, parang wala.'
-  ),
-  F06: bi(
-    'Into the stove, not the lamp. Who searches a supper stove?',
-    "Sa kalan, hindi sa lampara. ‖ Sino'ng maghahalughog sa pang-init ng hapunan?"
+    "I wish I had more time. There is so much I still want to tell them. ‖ ¡Adiós, queridos seres, morir es descansar!",
+    "Sana may oras pa ako. Ang dami ko pang gustong sabihin sa kanila. ‖ ¡Adiós, queridos seres, morir es descansar!"
   ),
   F07: bi(
-    "Have you eaten? Take the stove— warm Mother's supper on it. ‖ There is something inside.",
-    'Kumain na ba kayo? Iuwi mo ang kalan— ipag-init mo ng hapunan si Inay. ‖ There is something inside.'
+    "Have you eaten? Take this home for Mother. ‖ There is something inside.",
+    "Kumain na ba kayo? Iuwi mo ito para kay Inay. ‖ There is something inside."
   ),
-  F08: bi('…Pepe.', '…Pepe.'),
+  F08: bi(
+    "…Pepe.",
+    "…Pepe."
+  ),
+  B06: bi(
+    "All those years of work… for nothing.",
+    "Lahat ng taon na ginugol ko rito… nasayang lang."
+  ),
+  R01: bi(
+    "I almost gave up on that book. Tomorrow I’ll be gone, but my words can still reach people. They don’t have to remember my name.",
+    "Muntik ko nang sukuan ang aklat na iyon. Bukas, wala na ako, pero may makababasa pa rin ng mga isinulat ko. Hindi nila kailangang maalala ang pangalan ko."
+  ),
+  R02: bi(
+    "I wasn’t the only one who suffered. I hope that when people remember me, they remember those who suffered, too.",
+    "Hindi lang ako ang nagdusa. Sana, kapag naalala nila ako, maalala rin nila ang ibang nagdusa."
+  ),
 } as const;
 export type CueId = keyof typeof dialogue;
 
@@ -80,6 +88,7 @@ export const cards = {
     'Fort Santiago, Manila — the death cell\n29 December 1896, afternoon',
     'Fort Santiago, Maynila — selda ng hinatulan\n29 Disyembre 1896, hapon'
   ),
+  T01b: bi('His unfinished farewell poem\nLater titled Mi Último Adiós', 'Ang di-pa-tapos na tulang pamamaalam\nPinamagatang Mi Último Adiós kalaunan'),
   T02: bi('Berlin — a rented room\nMarch 1887', 'Berlin — isang inuupahang silid\nMarso 1887'),
   T03: bi('Hong Kong — the eye clinic\nJune 1892', 'Hong Kong — ang klinika sa mata\nHunyo 1892'),
   T04: bi(

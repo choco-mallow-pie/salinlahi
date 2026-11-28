@@ -1,4 +1,5 @@
-import { voiceBreaks } from './voice';
+import { captionCards, voiceCardAt } from './voice';
+import type { CueId } from './dialogue';
 
 type Cue = 'paper' | 'ink' | 'chalk' | 'ember' | 'rewind' | 'fold' | 'climax' | 'step' | 'bell'
   | 'knock' | 'keys' | 'stove' | 'harbor' | 'press' | 'drawer'
@@ -190,9 +191,10 @@ export class Soundscape {
   get voiceStatus() {
     const v = this.activeVoice;
     const elapsed = v && this.voiceSource ? Math.max(0, Math.min(v.duration, this.ctx!.currentTime - v.started)) : 0;
-    const cardBreak = v ? voiceBreaks[v.language][v.cue] ?? 0 : 0;
+    const cards = v ? captionCards[v.language][v.cue as CueId] : [];
+    const cardBreak = cards[1]?.start ?? 0;
     return { cue: v?.cue ?? null, language: v?.language ?? null, playing: !!this.voiceSource && this.ctx?.state === 'running',
-      elapsed, duration: v?.duration ?? 0, card: cardBreak > 0 && elapsed >= cardBreak ? 1 : 0, cardBreak, errors: this.voiceErrors };
+      elapsed, duration: v?.duration ?? 0, card: voiceCardAt(cards, elapsed), cardBreak, errors: this.voiceErrors };
   }
 
   private duck(on: boolean) {
@@ -234,7 +236,7 @@ export class Soundscape {
     const key = language + '/' + id;
     let load = this.voices.get(key);
     if (!load) {
-      const url = import.meta.env.BASE_URL + 'voice/' + key + '.mp3';
+      const url = import.meta.env.BASE_URL + 'voice/' + key + '.mp3?v=20261129';
       load = fetch(url).then(response => {
         if (!response.ok) throw new Error('Unplayable voice cue ' + key);
         return response.arrayBuffer();

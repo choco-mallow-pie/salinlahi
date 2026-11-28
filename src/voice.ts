@@ -1,23 +1,351 @@
-// Seconds from the start of each bundled recording to its second caption card.
-export const voiceBreaks: Record<'en' | 'tl', Record<string, number>> = {
-  en: {
-    B01: 3.557,
-    F04: 5.603,
-    F07: 4.779,
-    H01: 2.572,
+// Generated from the revised screenplay recordings (29 November 2026).
+import type { Language } from './history';
+import type { CueId } from './dialogue';
+
+export type VoiceCard = { readonly start: number; readonly text: string };
+export const captionCards: Record<Language, Record<CueId, readonly VoiceCard[]>> = {
+  "en": {
+    "F01": [
+      {
+        "start": 0.0,
+        "text": "Tomorrow morning, they will shoot me."
+      },
+      {
+        "start": 3.244,
+        "text": "I need to finish this poem before my family arrives."
+      },
+      {
+        "start": 7.328,
+        "text": "Mi último adiós.\nMy last farewell."
+      }
+    ],
+    "F02": [
+      {
+        "start": 0.0,
+        "text": "I don’t want Mother to see me afraid."
+      },
+      {
+        "start": 3.12,
+        "text": "Perhaps I’ll just ask her if she’s eaten."
+      }
+    ],
+    "B01": [
+      {
+        "start": 0.0,
+        "text": "I wrote this book so people would\nknow what’s happening back home."
+      }
+    ],
+    "B02": [
+      {
+        "start": 0.0,
+        "text": "Two thousand copies. I don’t\nhave enough money to print them."
+      }
+    ],
+    "B03": [
+      {
+        "start": 0.0,
+        "text": "Máximo is willing to lend me the money."
+      },
+      {
+        "start": 3.22,
+        "text": "But I don’t know when I’ll be able to pay him back."
+      }
+    ],
+    "B04": [
+      {
+        "start": 0.0,
+        "text": "I could destroy these pages and owe no one anything."
+      },
+      {
+        "start": 4.012,
+        "text": "But if I give up now, who will\nhear the stories of my people?"
+      }
+    ],
+    "B05": [
+      {
+        "start": 0.0,
+        "text": "I can’t give up on this book now. Thank\nyou, Máximo. I’ll see this through."
+      }
+    ],
+    "H01": [
+      {
+        "start": 0.0,
+        "text": "People back home are being punished because of me."
+      },
+      {
+        "start": 3.652,
+        "text": "I’ve written to the Governor. I’m\ngoing back to face the charges."
+      }
+    ],
+    "H02": [
+      {
+        "start": 0.0,
+        "text": "I wrote these yesterday, in case I never return."
+      }
+    ],
+    "H03": [
+      {
+        "start": 0.0,
+        "text": "One for my family. One for the Filipino people."
+      },
+      {
+        "start": 4.684,
+        "text": "They’re to be opened after my death."
+      }
+    ],
+    "H04": [
+      {
+        "start": 0.0,
+        "text": "My family is safe here. I have\npatients who need me. I could stay."
+      },
+      {
+        "start": 6.484,
+        "text": "But how can I let innocent\npeople suffer in my place?"
+      }
+    ],
+    "H05": [
+      {
+        "start": 0.0,
+        "text": "Please keep these for me, Doctor.\nOpen them only after my death."
+      }
+    ],
+    "F03": [
+      {
+        "start": 0.0,
+        "text": "Maybe I can hide the poem in here."
+      }
+    ],
+    "F04": [
+      {
+        "start": 0.0,
+        "text": "I wish I had more time. There is\nso much I still want to tell them."
+      },
+      {
+        "start": 5.476,
+        "text": "¡Adiós, queridos seres, morir es descansar!\nFarewell, dear ones— to die is to rest."
+      }
+    ],
+    "F07": [
+      {
+        "start": 0.0,
+        "text": "Have you eaten? Take this home for Mother."
+      },
+      {
+        "start": 4.012,
+        "text": "There is something inside."
+      }
+    ],
+    "F08": [
+      {
+        "start": 0,
+        "text": "…Pepe."
+      }
+    ],
+    "B06": [
+      {
+        "start": 0.0,
+        "text": "All those years of work… for nothing."
+      }
+    ],
+    "R01": [
+      {
+        "start": 0.0,
+        "text": "I almost gave up on that book. Tomorrow I’ll\nbe gone, but my words can still reach people."
+      },
+      {
+        "start": 7.42,
+        "text": "They don’t have to remember my name."
+      }
+    ],
+    "R02": [
+      {
+        "start": 0.0,
+        "text": "I wasn’t the only one who suffered."
+      },
+      {
+        "start": 3.12,
+        "text": "I hope that when people remember me,\nthey remember those who suffered, too."
+      }
+    ]
   },
-  tl: {
-    B01: 3.956,
-    B04: 3.969,
-    B05: 4.747,
-    F01: 2.621,
-    F02: 4.630,
-    F03: 4.699,
-    F04: 5.664,
-    F06: 1.861,
-    F07: 5.338,
-    H01: 3.377,
-    H03: 4.193,
-    H04: 2.186,
-  },
+  "tl": {
+    "F01": [
+      {
+        "start": 0.0,
+        "text": "Bukas ng umaga, babarilin nila ako."
+      },
+      {
+        "start": 3.268,
+        "text": "Kailangan kong matapos ang tulang\nito bago dumating ang pamilya ko."
+      },
+      {
+        "start": 8.0,
+        "text": "Mi último adiós.\nAng huli kong pamamaalam."
+      }
+    ],
+    "F02": [
+      {
+        "start": 0.0,
+        "text": "Ayokong makita ni Inay na natatakot ako."
+      },
+      {
+        "start": 3.364,
+        "text": "Siguro tatanungin ko na lang kung kumain na siya."
+      }
+    ],
+    "B01": [
+      {
+        "start": 0.0,
+        "text": "Isinulat ko ang aklat na ito para malaman\nng mga tao ang nangyayari sa ating bayan."
+      }
+    ],
+    "B02": [
+      {
+        "start": 0.0,
+        "text": "Dalawang libong sipi. Hindi sapat ang\npera ko para mailimbag ang mga iyon."
+      }
+    ],
+    "B03": [
+      {
+        "start": 0.0,
+        "text": "Handang magpautang si Máximo."
+      },
+      {
+        "start": 3.12,
+        "text": "Pero hindi ko alam kung kailan ko siya mababayaran."
+      }
+    ],
+    "B04": [
+      {
+        "start": 0.0,
+        "text": "Puwede kong sunugin ang mga\npahinang ito at wala akong uutangan."
+      },
+      {
+        "start": 4.468,
+        "text": "Pero kung susuko ako ngayon, sino ang\nmakaririnig sa kuwento ng ating mga kababayan?"
+      }
+    ],
+    "B05": [
+      {
+        "start": 0.0,
+        "text": "Hindi ko na puwedeng sukuan ang aklat na\nito. Salamat, Máximo. Tatapusin ko ito."
+      }
+    ],
+    "H01": [
+      {
+        "start": 0.0,
+        "text": "May mga taong pinarurusahan sa atin dahil sa akin."
+      },
+      {
+        "start": 4.156,
+        "text": "Sumulat ako sa Gobernador. Uuwi\nako para harapin ang mga paratang."
+      }
+    ],
+    "H02": [
+      {
+        "start": 0.0,
+        "text": "Isinulat ko ang mga ito kahapon,\nsakaling hindi na ako makabalik."
+      }
+    ],
+    "H03": [
+      {
+        "start": 0.0,
+        "text": "Isa para sa pamilya ko. Isa para sa mga Pilipino."
+      },
+      {
+        "start": 5.02,
+        "text": "Bubuksan ang mga ito pagkamatay ko."
+      }
+    ],
+    "H04": [
+      {
+        "start": 0.0,
+        "text": "Ligtas dito ang pamilya ko. May mga pasyenteng\nnangangailangan sa akin. Puwede akong manatili rito."
+      },
+      {
+        "start": 8.212,
+        "text": "Pero paano ko hahayaang magdusa\nang mga inosente dahil sa akin?"
+      }
+    ],
+    "H05": [
+      {
+        "start": 0.0,
+        "text": "Pakitago ang mga ito, Doktor.\nBuksan mo lang kapag patay na ako."
+      }
+    ],
+    "F03": [
+      {
+        "start": 0.0,
+        "text": "Baka puwede kong itago rito ang tula."
+      }
+    ],
+    "F04": [
+      {
+        "start": 0.0,
+        "text": "Sana may oras pa ako. Ang dami ko\npang gustong sabihin sa kanila."
+      },
+      {
+        "start": 5.62,
+        "text": "¡Adiós, queridos seres, morir es descansar!\nPaalam, mga minamahal— ang mamatay ay pamamahinga."
+      }
+    ],
+    "F07": [
+      {
+        "start": 0.0,
+        "text": "Kumain na ba kayo? Iuwi mo ito para kay Inay."
+      },
+      {
+        "start": 4.492,
+        "text": "There is something inside.\n(May laman ito sa loob.)"
+      }
+    ],
+    "F08": [
+      {
+        "start": 0,
+        "text": "…Pepe."
+      }
+    ],
+    "B06": [
+      {
+        "start": 0.0,
+        "text": "Lahat ng taon na ginugol ko rito… nasayang lang."
+      }
+    ],
+    "R01": [
+      {
+        "start": 0.0,
+        "text": "Muntik ko nang sukuan ang aklat na iyon."
+      },
+      {
+        "start": 3.12,
+        "text": "Bukas, wala na ako, pero may\nmakababasa pa rin ng mga isinulat ko."
+      },
+      {
+        "start": 8.164,
+        "text": "Hindi nila kailangang maalala ang pangalan ko."
+      }
+    ],
+    "R02": [
+      {
+        "start": 0.0,
+        "text": "Hindi lang ako ang nagdusa. Sana, kapag naalala\nnila ako, maalala rin nila ang ibang nagdusa."
+      }
+    ]
+  }
 };
+
+// Find the card corresponding to elapsed audio time, including three or more cards.
+export function voiceCardAt(cards: readonly VoiceCard[], elapsed: number): number {
+  let i = 0;
+  while (i + 1 < cards.length && elapsed >= cards[i + 1].start) i++;
+  return i;
+}
+
+// Captions advance sequentially and stay readable even if playback fails,
+// is paused, or the render loop is slower than the audio clock.
+export function nextCaptionCard(count: number, previous: number,
+  displayedFor: number, audioCard: number, ended: boolean): number {
+  const current = Math.max(0, Math.min(previous, count - 1));
+  if (previous < 0 || current >= count - 1 || displayedFor < 3) return current;
+  return ended || audioCard > current ? current + 1 : current;
+}
