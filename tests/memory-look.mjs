@@ -193,7 +193,7 @@ try {
   for(const g of result.grades){
     assert.ok(g.meanRgbChange>4 && g.chromaRatio<.95 && g.lumaRange>55,JSON.stringify(g));
     assert.equal(g.restoreError,0);
-    assert.ok(g.rimMotion>20 && g.liteRimMotion>20,JSON.stringify(g));
+    assert.ok(g.rimMotion>8 && g.rimMotion<28 && g.liteRimMotion>8 && g.liteRimMotion<28,JSON.stringify(g));
     assert.equal(g.centreMotion,0);
     assert.equal(g.reducedMotion,0);
     assert.equal(g.presentMotion,0);

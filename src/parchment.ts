@@ -53,13 +53,13 @@ export function memoryPass() {
       // Evaluate the field once, shared by the two rooms during a match.
       vec4 dreamField; // distance, warped contour, mist density, ink coverage
       vec2 dreamFlow;
-      float dreamPhase() { return reduced ? 0. : dreamClock; }
+      float dreamPhase() { return reduced ? 0. : dreamClock * .78; }
       void shapeDream(vec2 uv) {
         vec2 p = (uv-.5)*2.;
         float t = dreamPhase();
         float r = length(p*vec2(.94,1.02));
         float guard = smoothstep(.28,.72,r);
-        float swell = .18*sin(t*1.07 + .6) + .09*sin(t*.47-1.1);
+        float swell = .135*sin(t*1.07 + .6) + .07*sin(t*.47-1.1);
         vec2 q = p + guard*vec2(
           .13*sin(4.1*p.y+1.1*t) + .07*sin(9.2*p.y-.63*t+1.7),
           .16*sin(3.9*p.x-.79*t+2.1) + .065*cos(10.3*p.x+.92*t));
@@ -74,7 +74,7 @@ export function memoryPass() {
                       + guard*(.21*large+.058*tear+swell);
         // A few long ink fingers approach the middle, but never obscure
         // the reticle or readable evidence in the central protected area.
-        float ink = smoothstep(.60,1.12,contour)*guard;
+        float ink = smoothstep(.65,1.20,contour)*guard;
         float vein = sin(14.*q.x - 10.*q.y + 1.9*large + .55*t);
         float mist = smoothstep(.33,.72,contour)*(1.-smoothstep(.82,1.18,contour));
         mist *= guard*(.57+.43*smoothstep(-.65,.8,vein));
@@ -98,11 +98,11 @@ export function memoryPass() {
         // Haze is patchy and rolls independently of the black boundary.
         // A narrow smoky fringe separates the dark lobes from the image.
         float fringe = smoothstep(.24,.58,ink)*(1.-smoothstep(.64,.94,ink));
-        muted = mix(muted,haze,.49*mist+.10*fringe);
+        muted = mix(muted,haze,.30*mist+.065*fringe);
         vec2 p = floor(uv / texel);
         float grain = fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5;
         muted += grain * grainStrength * (.45 + .55 * (1. - abs(2. * luma - 1.)));
-        return clamp(mix(muted,vec3(.003,.005,.008),ink*.985),0.,1.);
+        return clamp(mix(muted,vec3(.003,.005,.008),ink*.76),0.,1.);
       }
       vec3 grade(vec3 colour, vec3 colourTint, float room) {
         #ifdef TONE_MAPPING
@@ -116,7 +116,7 @@ export function memoryPass() {
         float edge = memoryStyle > .5 && hero < .01
           ? smoothstep(.32,.83,dreamField.x) * (.38+.62*smoothstep(.25,.90,dreamField.y)) : 0.;
         float motion = reduced ? .28 : 1.;
-        float strength = (.009+.013*dreamDetail)*edge*motion;
+        float strength = (.0045+.007*dreamDetail)*edge*motion;
         vec2 shift = dreamFlow*strength;
         // The transition mask owns the motion of the matched photograph.
         // Suppress extra refraction at the silhouette, including its samples.
@@ -141,7 +141,7 @@ export function memoryPass() {
             b = mix(b,sampleUV,texture2D(silhouette,b).r);
           }
           vec3 soft = texture2D(room,a).rgb*.58+texture2D(room,b).rgb*.42;
-          light = mix(light,soft,edge*.63);
+          light = mix(light,soft,edge*.46);
         }
         return grade(light,roomTint,memoryStyle);
       }
