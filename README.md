@@ -6,6 +6,17 @@ A five-minute first-person history game about José Rizal. Begin in the death ce
 
 Use Node.js 22.12 or newer and a desktop browser with WebGL 2. From the project root run `npm ci` and `npm run dev`, then open the local address printed by Vite. `npm run build` creates the static site in `dist/`, and `npm run preview` serves that build. The models, images, typefaces and voice tracks ship with the game.
 
+### Faster local development preview
+
+`npm run dev` now defaults to a lightweight GPU-backed preview: a maximum 1280-pixel render edge, 30 FPS (10 FPS when paused), smaller shadow maps, and fewer shadow updates. UI stays at the browser's native resolution. The reduced workload does not change story rules, save data, or hold durations.
+
+- Normal editing: open the Vite URL as usual.
+- Full visual review: append `?quality=full` to the URL.
+- Lightweight mode on a production build: append `?quality=lite`.
+- Production builds and existing `?qa=1` tests default to the original full-quality settings; explicit quality parameters override the default.
+
+The renderer requests a high-performance WebGL GPU in either mode. Enable hardware acceleration in your browser and, on hybrid-GPU Windows laptops, assign the browser to the high-performance GPU in Windows Graphics settings. The browser/OS ultimately decides which GPU is used. This change reduces CPU/GPU work and render-target memory, but does not move browser rendering to the Vite server.
+
 Hold the mouse button on an object for 0.8 seconds to act. Release early to cancel. The arrow keys focus visible objects and holding Space activates the focused object. Drag the desk view to look around. Press G to stand or sit, use WASD to walk and hold E to act while looking at an object. The standing view has a look-speed adjustment.
 
 L switches English and Filipino, C toggles captions, and M toggles sound. P pauses. The pause menu offers 0.5, 0.8 or 1.2 second holds and a look-speed slider. In either memory, hold the proof or the envelope to return to Fort Santiago. Partly explored rooms, completed choices and heard dialogue persist in this browser after reloading.

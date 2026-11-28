@@ -5,6 +5,7 @@ import { fittedFov, memoryView } from './camera';
 import { buildWorld } from './world';
 import { print } from './art-print';
 import { memoryPass } from './parchment';
+import { FULL_QUALITY, type RenderProfile } from './preview-quality';
 
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const tmpContact = v3();
@@ -317,8 +318,8 @@ export class Stage {
   private returnView: Shot | null = null;
   private leftStanding = false;
 
-  constructor(readonly canvas: HTMLCanvasElement) {
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  constructor(readonly canvas: HTMLCanvasElement, readonly quality: RenderProfile = FULL_QUALITY) {
+    this.renderer = new T.WebGLRenderer({ canvas, antialias: quality.antialias, alpha: false, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -339,13 +340,13 @@ export class Stage {
     this.world.rooms[0].add(this.shafts, this.letter.mesh, this.paperGrip);
     this.scene.add(this.hemi, this.broad, this.broad.target, this.edge, this.edge.target, this.source, this.air);
     this.edge.castShadow = true;
-    this.edge.shadow.mapSize.set(1024, 1024);
+    this.edge.shadow.mapSize.set(quality.keyShadowSize, quality.keyShadowSize);
     this.edge.shadow.bias = -.00045;
     this.edge.shadow.normalBias = .014;
     this.edge.shadow.camera.near = .2;
     this.edge.shadow.camera.far = 17;
     this.source.castShadow = true;
-    this.source.shadow.mapSize.set(384, 384);
+    this.source.shadow.mapSize.set(quality.lampShadowSize, quality.lampShadowSize);
     this.source.shadow.bias = -.0012;
     this.source.shadow.normalBias = .015;
     this.source.shadow.camera.near = .08;
@@ -380,7 +381,7 @@ export class Stage {
 
   resize() {
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
-    const dpr = Math.min(devicePixelRatio, 1.5, 1600 / Math.max(w, h));
+    const dpr = Math.min(devicePixelRatio, this.quality.maxPixelRatio, this.quality.maxRenderEdge / Math.max(w, h));
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(dpr);
@@ -754,7 +755,7 @@ export class Stage {
       this.halos[this.activeFlame].material.opacity = .52 * flicker;
     }
     const now = performance.now() / 1000;
-    if (now < this.recalcShadowsUntil && now - this.lastShadow > .1) {
+    if (now < this.recalcShadowsUntil && now - this.lastShadow > this.quality.shadowRefreshSeconds) {
       this.renderer.shadowMap.needsUpdate = true;
       this.lastShadow = now;
     }

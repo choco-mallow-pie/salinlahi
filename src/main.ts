@@ -4,7 +4,11 @@ import { bi, fort, memories, read, type Language, type Line } from './history';
 import { cards, dialogue, type CueId } from './dialogue';
 import { Soundscape } from './sound';
 import { Stage } from './stage';
+import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
+
+const quality = selectQuality(location.search, import.meta.env.DEV);
+const previewCadence = new PreviewCadence();
 
 type State =
   | 'TitleScreen'
@@ -1289,6 +1293,12 @@ function controls() {
   window.addEventListener('resize', () => stage.resize());
 }
 function animate(now: number) {
+  // In the lightweight preview, skip expensive scene, marker and render work
+  // between frames. Gameplay still advances using actual elapsed seconds.
+  if (!document.hidden && !previewCadence.shouldFrame(now, paused ? quality.pausedFps : quality.fps)) {
+    requestAnimationFrame(animate);
+    return;
+  }
   const real = Math.max(0, (now - lastFrame) / 1000);
   lastFrame = now;
   if (!document.hidden) {
@@ -1360,6 +1370,8 @@ function diagnostics() {
     draw: { ...stage.renderer.info.render },
     memory: { ...stage.renderer.info.memory },
     pixelRatio: stage.renderer.getPixelRatio(),
+    quality: quality.name,
+    renderSize: [canvas.width, canvas.height],
     fps:
       frameTimes.length /
       Math.max(
@@ -1399,7 +1411,7 @@ async function boot() {
   try {
     await document.fonts.load('32px "Manuscript Hand"');
     sound.prepare();
-    stage = new Stage(canvas);
+    stage = new Stage(canvas, quality);
     rig = new CameraRig(stage.camera, stage.world, () => sound.play('step'));
     rig.sensitivity = speed;
     stage.world.setFort(0, false, !!saved, -1);
