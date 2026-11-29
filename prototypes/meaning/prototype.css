@@ -111,7 +111,7 @@ a { color: inherit; }
 .ink-note h3 { margin-block: .3rem .45rem; }
 .ink-note .eyebrow { color: var(--wax-dark); }
 .ink-gloss { margin-top: .5rem; font-weight: 600; }
-.fragment { display: grid; width: 100%; text-align: left; padding: .55rem .75rem .6rem; margin-top: .6rem; background: #f8edda; color: var(--wax-dark); border: 1px solid #a27d5d; border-left: 3px solid var(--wax); cursor: grab; }
+.fragment { display: grid; width: 100%; text-align: left; padding: .55rem .75rem .6rem; margin-top: .6rem; background: #f8edda; color: var(--wax-dark); border: 1px solid #a27d5d; cursor: grab; }
 .fragment span { font: italic 500 1.48rem/1.1 var(--serif); }
 .fragment small { font-size: .9rem; font-weight: 400; color: var(--ink); }
 .fragment:hover, .fragment[aria-pressed=true] { background: #fffaeb; }
@@ -119,7 +119,10 @@ a { color: inherit; }
 .feedback { color: var(--wax-dark); font-weight: 600; }
 .feedback:empty { display: none; }
 .fresh { animation: ink-arrives 1.6s ease-out; }
-@keyframes ink-arrives { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes ink-arrives {
+  from { border-top-color: var(--wax); box-shadow: inset 0 2px var(--wax); }
+  to { border-top-color: var(--rule); box-shadow: inset 0 2px transparent; }
+}
 
 .stanza { margin-top: 1.15rem; }
 .stanza + .stanza { border-top: 1px solid var(--rule); padding-top: 1.05rem; }

@@ -12,9 +12,11 @@ const commits = { berlin: 'Lay the proof in the printer’s tray', hongkong: 'En
 const endings = ['Write the final line', 'Fold the manuscript', 'Open the cold stove', 'Slip the folded poem inside', 'Close the lid', 'Pass the stove to your family'];
 
 async function play(order, mobile) {
-  const context = await browser.newContext(mobile ? {
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
-  } : { viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    offline: true,
+    ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }
+      : { viewport: { width: 1440, height: 900 } }),
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -89,6 +91,11 @@ async function play(order, mobile) {
   }
 
   await view('poem');
+  const freshInk = await page.locator('.ink-note.fresh').evaluateAll(notes => notes.map(note => {
+    const style = getComputedStyle(note);
+    return [style.opacity, style.animationName];
+  }));
+  assert.deepEqual(freshInk, [['1', mobile ? 'none' : 'ink-arrives']]);
   await gap(order[0]).click();
   assert.match(await page.locator('.feedback').innerText(), /Pick up a strip/);
   if (mobile) {
