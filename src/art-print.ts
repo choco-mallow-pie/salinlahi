@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { canvas, inkMaterial, seeded, texture } from './art-materials';
+import { finalVerse, verses } from './poem';
 
 type C = CanvasRenderingContext2D;
 const inks = new Map<string, T.Material>();
@@ -226,6 +227,9 @@ export type Print =
   | 'eyes'
   | 'farewell'
   | 'unfinished'
+  | 'poem-brow'
+  | 'poem-bloom'
+  | 'poem-both'
   | 'note'
   | 'escape'
   | 'slate'
@@ -365,37 +369,26 @@ export function print(kind: Print) {
     for (const [i, row] of ['E', 'F P', 'T O Z', 'L P E D', 'P E C F D', 'E D F C Z P'].entries())
       label(c, row, w / 2, 125 + i * 74, 110 / (1 + i * 0.47), 'Georgia', 'bold');
     line(c, 137, 538, 375, 538, '#973e32', 6);
-  } else if (kind === 'farewell' || kind === 'unfinished') {
-    const reverse = [
-      'Y cuando en noche oscura se envuelva el cementerio,',
-      'y solos sólo muertos queden velando allí,',
-      'no turbes su reposo, no turbes el misterio,',
-      'tal vez acordes oigas de cítara o salterio,',
-      'soy yo, querida Patria, yo que te canto a ti.',
-      'Y cuando ya mi tumba de todos olvidada',
-      'no tenga cruz ni piedra que marquen su lugar,',
-      'deja que la are el hombre, la esparza con la azada,',
-      'y mis cenizas, antes que vuelvan a la nada,',
-      'el polvo de tu alfombra que vayan a formar.',
-      'Entonces nada importa me pongas en olvido,',
-      'tu atmósfera, tu espacio, tus valles cruzaré,',
-      'vibrante y limpia nota seré para tu oído,',
-      'aroma, luz, colores, rumor, canto, gemido,',
-      'constante repitiendo la esencia de mi fe.',
-      'Mi patria idolatrada, dolor de mis dolores,',
-      'querida Filipinas, oye el postrer adiós.',
-      'Ahí te dejo todo, mis padres, mis amores.',
-      'Voy donde no hay esclavos, verdugos ni opresores,',
-      'donde la fe no mata, donde el que reina es Dios.',
+  } else if (kind === 'farewell' || kind === 'unfinished' || kind.startsWith('poem-')) {
+    c.fillStyle = '#4e4032';
+    for (const [section, id] of (['bloom', 'brow'] as const).entries()) {
+      const v = verses[id];
+      const filled = kind === 'farewell' || kind === 'poem-both' || kind === 'poem-' + id;
+      const top = 48 + 153 * section;
+      manuscriptLines(c, [...v.before, v.lead + (filled ? ' ' + v.fragment : ''), v.after], 28, top, 25, 17.5);
+      if (!filled) {
+        c.font = 'italic 17.5px ' + script;
+        const start = 34 + c.measureText(v.lead).width;
+        line(c, start, top + 77, 370, top + 77, '#8c7157');
+      }
+    }
+    manuscriptLines(c, [
       'Adiós, padres y hermanos, trozos del alma mía,',
       'amigos de la infancia en el perdido hogar,',
       'dad gracias que descanso del fatigoso día;',
       'adiós, dulce extranjera, mi amiga, mi alegría,',
-    ];
-    if (kind === 'farewell') reverse.push('¡Adiós, queridos seres, morir es descansar!');
-    c.fillStyle = '#4e4032';
-    for (let j = 0; j < reverse.length; j++)
-      label(c, reverse[j], 27, 40 + j * 22.1 + Math.floor(j / 5) * 9, 17.5, script, 'italic', 'left');
+      ...(kind === 'farewell' ? [finalVerse] : []),
+    ], 28, 468, 26, 17.5);
   } else if (kind === 'letter' || kind === 'family-seal' || kind === 'public-seal') {
     const flap = '#9c7a52';
     line(c, 0, 0, w * 0.52, h * 0.68, flap, 2);

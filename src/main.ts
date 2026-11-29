@@ -8,6 +8,7 @@ import { Stage } from './stage';
 import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
 import type { NotebookSection } from './notebook';
+import { finalVerse, poemIds, verses, type PoemId } from './poem';
 import { EscapeSkipHold } from './hold-skip';
 import { BERLIN_ECHO_VOICE_AT, BERLIN_ECHO_REWIND_AT, BERLIN_ECHO_END_AT, berlinEchoBeat, type BerlinEchoBeat } from './berlin-echo';
 
@@ -34,6 +35,8 @@ type Visit = {
   notebookReady: boolean;
   returnAfter: number | null;
   heard: CueId[];
+  poemInk: PoemId[];
+  poemPlaced: PoemId[];
 };
 type Target = {
   key: string;
@@ -67,6 +70,8 @@ const fresh = (): Visit => ({
   notebookReady: false,
   returnAfter: null,
   heard: [],
+  poemInk: [],
+  poemPlaced: [],
 });
 function restore(): Visit | null {
   try {
@@ -101,6 +106,12 @@ function restore(): Visit | null {
       ? [...new Set<CueId>(v.heard.filter((id: CueId) => id in dialogue))]
       : [];
     value.page = range(v.page, 7) ? v.page : 0;
+    const storedInk = Array.isArray(v.poemInk) ? v.poemInk : null;
+    // Previously written and handed-off poems stay complete in older saves.
+    value.poemInk = poemIds.filter((id, i) => v.step > 0 || (
+      v.memories[i].phase === 3 && (storedInk ? storedInk.includes(id) : !(v.room === i + 1 && v.returnAfter === i))
+    ));
+    value.poemPlaced = value.poemInk.filter(id => v.step > 0 || (Array.isArray(v.poemPlaced) && v.poemPlaced.includes(id)));
     value.memories.forEach((m, i) => {
       // The burn is an imagined animation, never a permanent saved loss.
       // Reloading in mid-echo restores the pages and shows the recovery prompt.
@@ -160,6 +171,9 @@ let ignoreLockMotion = false,
 let studyingStove = false,
   notebookOpen = false,
   notebookSection: NotebookSection = 'fort',
+  pickedInk: PoemId | null = null,
+  freshInk: PoemId | null = null,
+  poemFeedback = '',
   paused = false,
   restartArmed = false,
   firstArrival = false;
@@ -220,6 +234,7 @@ const foot = () =>
 const canChangeMode = () => ready && ['HubExploration', 'MemoryDiorama'].includes(state) &&
   !evidence && !motion && !studyingStove && berlinEchoElapsed === null && visit.step !== 4;
 const complete = () => visit.memories.every((m) => m.phase === 3);
+const canWrite = () => complete() && poemIds.every(id => visit.poemPlaced.includes(id));
 const memory = () => memories[current];
 const progress = () => visit.memories[current];
 const memoryCue = (n: number): CueId => ((current === 0 ? 'B0' : 'H0') + n) as CueId;
@@ -356,6 +371,9 @@ function objective() {
       'Folded twice, it fits in his palm. Footsteps in the corridor.',
       'Kasya sa palad ang nakatiklop na papel. May mga yabag sa pasilyo.'
     );
+  if (visit.step === 0 && complete() && !canWrite())
+    return tr('The remembered words are in Talaang Aklat. Look at the manuscript.',
+      'Nasa Talaang Aklat ang mga naalalang salita. Tingnan ang manuskrito.');
   if (visit.step === 1 || complete())
     return tr('The afternoon light reaches the page.', 'Tumatama sa pahina ang liwanag ng hapon.');
   return tr(
@@ -431,6 +449,10 @@ function refresh() {
       berlin: visit.memories[0],
       hongKong: visit.memories[1],
       fort: { step: visit.step, hollow: visit.hollow },
+      poem: state === 'HubExploration' ? {
+        available: visit.poemInk, placed: visit.poemPlaced, selected: pickedInk,
+        fresh: freshInk, feedback: poemFeedback, canWrite: visit.step === 0 && canWrite(),
+      } : undefined,
     },
     ready,
   });
@@ -495,7 +517,7 @@ function setupTargets() {
   add('bookRight', w.bookLeaves[1], bi('Turn the right page', 'Buklatin ang kanang pahina'));
   add('bookClose', w.bookLeaves[2], bi('Close the notebook', 'Isara ang kuwaderno'));
   add('lamp', w.lamp, bi('Warm your hand', 'Painitin ang kamay'));
-  add('waitPage', w.paper, bi('Rest your hand on the page', 'Ipatong ang kamay sa pahina'));
+  add('poem', w.paper, bi('Read the unfinished manuscript', 'Basahin ang di-pa-tapos na manuskrito'));
   memories.forEach((m, i) => {
     add(
       'hub' + i,
@@ -535,7 +557,7 @@ function setupTargets() {
   add('write', w.paper, bi('Write the last line', 'Isulat ang huling taludtod'));
   add('fold', w.paper, bi('Fold the farewell', 'Tiklupin ang tula'));
   add('tuck', w.hollow, bi('Hide the page inside', 'Itago sa loob ang pahina'));
-  add('family', w.stove, bi('Give her the stove', 'Iabot sa kaniya ang kalan'));
+  add('family', w.stove, bi('Hand the stove to your family', 'Iabot ang kalan sa iyong pamilya'));
 }
 function candidates() {
   if (motion || paused || notebookOpen || berlinEchoElapsed !== null || !ready) return [];
@@ -557,7 +579,7 @@ function candidates() {
     if (studyingStove)
       return byKey(visit.hollow && visit.step === 2 ? ['tuck', 'replaceLid'] : ['hollow', 'replaceLid']);
     const keys = ['hub0', 'hub1', 'lamp'];
-    if (visit.step === 0) keys.push(complete() ? 'write' : 'waitPage');
+    if (visit.step === 0) keys.push(canWrite() ? 'write' : 'poem');
     if (visit.step === 1) keys.push('fold');
     if (visit.step === 3) keys.push('closeLid');
     else if (visit.lidOpen) keys.push(visit.hollow && visit.step === 2 ? 'tuck' : 'hollow', 'replaceLid');
@@ -609,11 +631,12 @@ function guides(key: string) {
     return key === (p.phase === 0 ? 'cover' : p.phase === 1 ? 'clue' : 'return') + current;
   }
   if (state !== 'HubExploration') return false;
+  if (key === 'poem' && visit.poemInk.some(id => !visit.poemPlaced.includes(id))) return true;
   if (!complete())
     return (key === 'hub0' && visit.memories[0].phase < 3) || (key === 'hub1' && visit.memories[1].phase < 3);
   const next =
     visit.step === 0
-      ? 'write'
+      ? canWrite() ? 'write' : 'poem'
       : visit.step === 1
         ? 'fold'
         : visit.step === 2
@@ -670,7 +693,7 @@ function updateTargets() {
               ? tr('Hold again to begin the afternoon', 'Diinan muli para magsimula')
               : line(a.label),
       detail: line(a.detail),
-      subtle: a.subtle || ['lamp', 'waitPage', 'replaceLid'].includes(a.key),
+      subtle: a.subtle || ['lamp', 'replaceLid'].includes(a.key),
       pulse: (hintAt >= 0 && time - hintAt < 3 && guides(a.key)) ||
         (state === 'MemoryDiorama' && current === 0 && !!progress().fireSeen && !progress().echoed && a.key === 'commit0'),
     });
@@ -683,7 +706,7 @@ function updateArt(snap = false) {
     stage.world.setMemory(i, m.phase, m.echoed, m.visited, m.burned);
     stage.setMemoryLight(i, m.echoed);
   });
-  stage.world.setFort(visit.step, visit.lidOpen, visit.penRest, visit.record ? visit.page : -1);
+  stage.world.setFort(visit.step, visit.lidOpen, visit.penRest, visit.record ? visit.page : -1, visit.poemPlaced);
   stage.setAfternoon(
     visit.memories.map((m) => m.phase === 3),
     visit.step,
@@ -799,6 +822,7 @@ function startAgain() {
   visit = fresh();
   current = 0;
   lastCue = null;
+  freshInk = null;
   motion = null;
   standing = false;
   restartArmed = false;
@@ -846,6 +870,10 @@ function apply(target: Target) {
     visit.record = true;
     sound.play('record');
     setState('EducationalSummary');
+  } else if (key === 'poem') {
+    stage.world.gesture('page');
+    action('notebook-toggle', 'poem');
+    return;
   } else if (key.startsWith('book')) {
     sound.play('paper');
     if (key === 'bookClose') {
@@ -866,7 +894,10 @@ function apply(target: Target) {
       showEvidence(
         target,
         m.clueTitle,
-        m.clueText,
+        current === 0 ? m.clueText : bi(
+          m.clueText[0] + ' The clinic ledger records the patients Rizal could stay to care for.',
+          m.clueText[1] + ' Nasa talaan ng klinika ang mga pasyenteng maaari pang alagaan ni Rizal.'
+        ),
         current === 0
           ? bi('Berlin · printer’s estimate', 'Berlin · kuwenta ng imprenta')
           : bi('Hong Kong · 20 June 1892', 'Hong Kong · 20 Hunyo 1892')
@@ -905,15 +936,9 @@ function apply(target: Target) {
       once(memoryCue(5));
       sound.location(stage.room, visit.memories[0].phase === 3);
     }
-  } else if (key === 'lamp' || key === 'waitPage') {
-    stage.world.gesture(key === 'lamp' ? 'lamp' : 'page');
-    touchText =
-      key === 'lamp'
-        ? tr('The glass warms his palm.', 'Umiinit ang palad niya sa salamin.')
-        : tr(
-            'His hand stops at the pen. The last line is still blank.',
-            'Huminto ang kamay niya sa pluma. Blangko pa ang huling taludtod.'
-          );
+  } else if (key === 'lamp') {
+    stage.world.gesture('lamp');
+    touchText = tr('The glass warms his palm.', 'Umiinit ang palad niya sa salamin.');
     touchUntil = time + 3;
   } else if (key === 'stove') {
     visit.lidOpen = true;
@@ -946,7 +971,7 @@ function apply(target: Target) {
     showEvidence(
       target,
       bi('The last line', 'Ang huling taludtod'),
-      bi('¡Adiós, queridos seres, morir es descansar!', '¡Adiós, queridos seres, morir es descansar!'),
+      bi(finalVerse, finalVerse),
       bi('The untitled farewell', 'Ang tulang walang pamagat')
     );
   } else if (key === 'fold') {
@@ -1001,8 +1026,17 @@ function tick(dt: number) {
       if (entering) memoryEntry();
       else {
         visit.returnAfter = null;
+        const id = poemIds[current];
+        const earned = progress().phase === 3 && !visit.poemInk.includes(id);
+        if (earned) {
+          visit.poemInk.push(id);
+          freshInk = id;
+          touchText = tr('New ink in Talaang Aklat. Hold the manuscript to read it.', 'May bagong tinta sa Talaang Aklat. Diinan ang manuskrito upang basahin ito.');
+          touchUntil = time + 7;
+        }
         setState('HubExploration');
         if (complete() && !visit.step && !visit.heard.includes('F04') && justFinished) finalRest = 7;
+        if (earned) once(current === 0 ? 'R01' : 'R02');
         if (visit.step === 2) stage.fold(1);
       }
       justFinished = false;
@@ -1177,6 +1211,9 @@ function action(name: string, value?: string) {
     escapeSkip.cancel();
     if (notebookOpen) {
       notebookOpen = false;
+      pickedInk = null;
+      poemFeedback = '';
+      if (notebookSection === 'poem') freshInk = null;
       sound.visibility(paused || document.hidden);
       lastFrame = performance.now();
       refresh();
@@ -1185,7 +1222,8 @@ function action(name: string, value?: string) {
     if (!ready || paused || !['HubExploration', 'MemoryDiorama'].includes(state) || motion || berlinEchoElapsed !== null) return;
     const useRecentMemory = state === 'MemoryDiorama' ||
       (visit.step === 0 && visit.memories[current].visited);
-    notebookSection = useRecentMemory ? (current === 0 ? 'berlin' : 'hongKong') : 'fort';
+    notebookSection = state === 'HubExploration' && (value === 'poem' || freshInk)
+      ? 'poem' : useRecentMemory ? (current === 0 ? 'berlin' : 'hongKong') : 'fort';
     notebookOpen = true;
     cancelInputs();
     if (locked()) document.exitPointerLock();
@@ -1195,13 +1233,40 @@ function action(name: string, value?: string) {
     return;
   }
   if (name === 'notebook-section') {
-    if (notebookOpen && (value === 'berlin' || value === 'hongKong' || value === 'fort')) {
+    if (notebookOpen && (value === 'berlin' || value === 'hongKong' || value === 'fort' ||
+        (value === 'poem' && state === 'HubExploration'))) {
+      pickedInk = null;
+      poemFeedback = '';
       notebookSection = value;
       refresh();
     }
     return;
   }
-  if (notebookOpen) return;
+  if (notebookOpen) {
+    if (notebookSection !== 'poem' || state !== 'HubExploration' || !poemIds.includes(value as PoemId)) return;
+    const id = value as PoemId;
+    if (name === 'poem-pick' && visit.poemInk.includes(id) && !visit.poemPlaced.includes(id)) {
+      pickedInk = pickedInk === id ? null : id;
+      poemFeedback = '';
+    } else if (name === 'poem-place' && !visit.poemPlaced.includes(id)) {
+      if (!pickedInk) {
+        poemFeedback = tr('Pick up a strip from the notebook first.', 'Pumili muna ng piraso mula sa talaan.');
+      } else if (pickedInk !== id) {
+        poemFeedback = line(verses[id].meaning) + ' ' +
+          tr('Your strip is back in the notebook.', 'Bumalik ang piraso sa talaan.');
+      } else {
+        visit.poemPlaced.push(id);
+        poemFeedback = tr('The words settle into the line.', 'Lumapat ang mga salita sa taludtod.');
+        if (canWrite()) poemFeedback += ' ' +
+          tr('Return to the desk to write the final line.', 'Bumalik sa mesa para isulat ang huling taludtod.');
+        updateArt();
+        save();
+      }
+      pickedInk = null;
+    }
+    refresh();
+    return;
+  }
   if (name === 'new-game') {
     if (state !== 'TitleScreen' || paused || !ready) return;
     if (saved && !window.confirm(tr(
@@ -1210,6 +1275,7 @@ function action(name: string, value?: string) {
     ))) return;
     saved = null;
     visit = fresh();
+    freshInk = null;
     updateArt(true);
     begin(true);
     return;
@@ -1440,7 +1506,10 @@ function controls() {
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (notebookOpen) {
-      if (!e.repeat && (e.code === 'KeyF' || e.code === 'Escape')) {
+      if (!e.repeat && e.code === 'Escape' && pickedInk) {
+        action('poem-pick', pickedInk);
+        e.preventDefault();
+      } else if (!e.repeat && (e.code === 'KeyF' || e.code === 'Escape')) {
         action('notebook-toggle');
         e.preventDefault();
       } else if (!e.repeat && e.code === 'KeyP') {

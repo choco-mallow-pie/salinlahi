@@ -217,3 +217,53 @@
   .journal-ink-action,.journal-trigger { transition:none!important; }
   .game-interface .journal-trigger:hover { transform:none; }
 }
+
+.poem-leaf { padding-inline: clamp(24px, 3vw, 47px); }
+.poem-columns {
+  display: grid;
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+  gap: clamp(15px, 2vw, 30px);
+}
+.poem-note, .poem-stanza {
+  border-top: 1px solid #8668438c;
+  padding-top: .7rem;
+  margin: .65rem 0 1rem;
+}
+.poem-note h3, .poem-stanza h3 { margin: 0 0 .3rem; font: 600 23px/1.05 var(--serif); }
+.poem-note p, .poem-stanza p { margin: 0 0 .6rem; font: 400 16px/1.35 var(--sans); }
+.poem-verse { font: 500 20px/1.21 var(--serif); }
+.poem-verse strong { color: #6b3623; font-style: italic; }
+.game-interface .poem-strip, .game-interface .poem-gap {
+  color: #4c2b1b;
+  border: 1px solid #866446;
+  text-align: left;
+  min-height: 44px;
+  padding: .35rem .55rem;
+  background: #fff0d1ad;
+}
+.game-interface .poem-strip { display: grid; width: 100%; }
+.poem-strip > span, .poem-gloss > span { font: italic 600 21px/1.14 var(--serif); }
+.poem-strip small { font: 500 15px/1.2 var(--sans); }
+.game-interface .poem-strip[aria-pressed='true'] { outline: 2px solid #75472b; outline-offset: 1px; }
+.game-interface .poem-gap { border-style: dashed; font: 600 14px/1.15 var(--sans); }
+.game-interface .poem-strip:hover, .game-interface .poem-gap:hover,
+.poem-columns[data-picked='true'] .poem-gap { background: #fff4db; border-color: #75472b; }
+.game-interface .poem-strip:focus-visible, .game-interface .poem-gap:focus-visible { outline: 2px solid #633a23; outline-offset: 3px; }
+.poem-stanza .poem-rhyme { color: #613a24; margin-top: .65rem; }
+.poem-rhyme u { text-underline-offset: .15em; font-weight: 600; }
+.poem-status {
+  color: #593722;
+  font: 600 16px/1.3 var(--sans);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.poem-status:not(:empty) { padding: .4rem .6rem; background: #f0dfbd; border-bottom: 1px solid #937148; }
+.poem-new-ink { animation: poem-ink 1.6s ease-out; }
+@keyframes poem-ink { from { box-shadow: inset 0 3px #9c6241; } to { box-shadow: inset 0 3px transparent; } }
+@media (max-width:760px) {
+  .poem-columns { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .poem-new-ink { animation: none; }
+}

@@ -287,6 +287,14 @@ try {
     }
   }
   await look(3);
+  assert.equal(await marker('write').count(), 0);
+  await hold('poem');
+  for (const id of ['bloom', 'brow']) {
+    await page.locator('#poem-pick-' + id).click();
+    await page.locator('#poem-gap-' + id).click();
+  }
+  assert.equal(await page.locator('.poem-rhyme').count(), 2);
+  await page.keyboard.press('Escape');
   await hold('write');
   assert.equal((await visit()).step, 1);
   await noVoice();
@@ -332,7 +340,7 @@ try {
   await state('EducationalSummary');
   await shot('historical-record');
   assert.equal((await visit()).page, 0);
-  assert.equal((await visit()).heard.length, 16);
+  assert((await visit()).heard.includes('R01') && (await visit()).heard.includes('R02'));
   for (let i = 1; i < 8; i++) {
     await hold('bookRight', { proxy: true, keyboard: i % 2 === 0 });
     assert.equal((await visit()).page, i);

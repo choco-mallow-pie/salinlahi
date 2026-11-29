@@ -1,17 +1,29 @@
 import { bi, read, type Language, type Line } from './history';
 import './notebook.css';
 import './notebook-paper.css';
+import { dialogue } from './dialogue';
+import { finalVerse, poemIds, verses, type PoemId } from './poem';
 
-export type NotebookSection = 'berlin' | 'hongKong' | 'fort';
+type JournalChapter = 'berlin' | 'hongKong' | 'fort';
+export type NotebookSection = JournalChapter | 'poem';
+type PoemProgress = {
+  available: readonly PoemId[];
+  placed: readonly PoemId[];
+  selected: PoemId | null;
+  fresh: PoemId | null;
+  feedback: string;
+  canWrite: boolean;
+};
 export type NotebookProgress = {
   berlin: { visited: boolean; phase: number; echoed: boolean };
   hongKong: { visited: boolean; phase: number; echoed: boolean };
   fort: { step: number; hollow: boolean };
+  poem?: PoemProgress;
 };
 
 type Note = { title: Line; detail: Line; discovered: boolean };
 
-const chapters: { id: NotebookSection; title: Line; date: string }[] = [
+const chapters: { id: JournalChapter; title: Line; date: string }[] = [
   { id: 'berlin', title: bi('Berlin', 'Berlin'), date: '1887' },
   { id: 'hongKong', title: bi('Hong Kong', 'Hong Kong'), date: '1892' },
   { id: 'fort', title: bi('Fort Santiago', 'Fort Santiago'), date: '1896' },
@@ -42,7 +54,7 @@ export function notebookHud(lang: Language) {
   </button>`;
 }
 
-function notesFor(section: NotebookSection, progress: NotebookProgress): Note[] {
+function notesFor(section: JournalChapter, progress: NotebookProgress): Note[] {
   const b = progress.berlin, h = progress.hongKong, f = progress.fort;
   if (section === 'berlin')
     return [
@@ -110,8 +122,8 @@ function notesFor(section: NotebookSection, progress: NotebookProgress): Note[] 
     {
       title: bi('The final line', 'Ang huling taludtod'),
       detail: bi(
-        'He writes his last Spanish line: “¡Adiós, queridos seres, morir es descansar!”',
-        'Isinulat niya ang huling taludtod: “¡Adiós, queridos seres, morir es descansar!”'
+        'He writes his last Spanish line: “' + finalVerse + '”',
+        'Isinulat niya ang huling taludtod: “' + finalVerse + '”'
       ),
       discovered: f.step >= 1,
     },
@@ -126,29 +138,74 @@ function notesFor(section: NotebookSection, progress: NotebookProgress): Note[] 
   ];
 }
 
-const thoughts: Record<NotebookSection, Line> = {
-  berlin: bi(
-    'Perhaps my words can outlive me. What matters is that someone hears the people I wrote about.',
-    'Maaaring manatili ang mga salita ko kahit wala na ako. Ang mahalaga, may makarinig sa mga taong isinulat ko.'
-  ),
-  hongKong: bi(
-    'Home is where my family is safe. But I cannot forget those who are suffering because of me.',
-    'Ligtas dito ang aking pamilya. Ngunit hindi ko malilimutan ang mga nagdurusa dahil sa akin.'
-  ),
+const thoughts: Record<JournalChapter, Line> = {
+  berlin: dialogue.R01,
+  hongKong: dialogue.R02,
   fort: bi(
     'I want to leave my family something more than the words I can say through this door.',
     'Nais kong mag-iwan sa pamilya ng higit pa sa mga salitang masasabi ko sa pintuang ito.'
   ),
 };
 
+function poemLeaf(lang: Language, p: PoemProgress) {
+  const tr = (en: string, tl: string) => lang === 'en' ? en : tl;
+  const held = p.selected ? verses[p.selected] : null;
+  const strips = poemIds.map(id => {
+    const v = verses[id];
+    const placed = p.placed.includes(id);
+    const available = p.available.includes(id);
+    return `<section class="poem-note">
+      <h3>${v.place}</h3>
+      <p>${ink(available ? v.memory : v.waiting, lang)}</p>
+      ${!available ? '' : placed ? `<p class="poem-gloss"><span lang="es">${v.fragment}</span> · ${ink(v.gloss, lang)}</p>` :
+        `<button type="button" class="poem-strip ${p.fresh === id ? 'poem-new-ink' : ''}" id="poem-pick-${id}"
+          data-action="poem-pick" data-value="${id}" aria-pressed="${p.selected === id}">
+          <span lang="es">${v.fragment}</span><small>${ink(v.gloss, lang)}</small></button>`}
+    </section>`;
+  }).join('');
+  const stanzas = [...poemIds].reverse().map(id => {
+    const v = verses[id], placed = p.placed.includes(id);
+    const [anchor, ending, sound] = v.rhyme;
+    const mark = (word: string) => word.slice(0, -sound.length) + '<u>' + sound + '</u>';
+    return `<section class="poem-stanza">
+      <h3>${tr('Stanza', 'Saknong')} ${v.stanza}</h3>
+      <p id="poem-meaning-${id}">${ink(v.meaning, lang)}</p>
+      <div class="poem-verse" lang="es">
+        ${v.before.join('<br>')}<br>
+        ${v.lead} ${placed
+          ? `<strong id="poem-gap-${id}" tabindex="-1">${v.fragment}</strong>`
+          : `<button type="button" lang="${lang === 'en' ? 'en' : 'fil'}" class="poem-gap" id="poem-gap-${id}"
+            data-action="poem-place" data-value="${id}" aria-describedby="poem-meaning-${id}"
+            aria-label="${tr('Place ink in stanza', 'Ilagay ang tinta sa saknong')} ${v.stanza}">${tr('Place ink here', 'Ilagay ang tinta rito')}</button>`}<br>
+        ${v.after}
+      </div>
+      ${placed ? `<p class="poem-rhyme">${tr('The line endings rhyme', 'Magkatugma ang mga hulihan')} <span lang="es">${mark(anchor)} / ${mark(ending)}</span></p>` : ''}
+    </section>`;
+  }).join('');
+  const status = p.feedback || (p.canWrite ? tr(
+    'Both lines are restored. Return to the desk to write the final line.',
+    'Naibalik ang dalawang taludtod. Bumalik sa mesa para isulat ang huling taludtod.'
+  ) : '');
+  return `<section class="journal-leaf poem-leaf">
+    <h2>${tr('The manuscript', 'Ang manuskrito')}</h2>
+    <p class="journal-leaf-intro">${tr(
+      'Choose a strip from Talaang Aklat. Read what it means and place it where the thought fits.',
+      'Pumili ng piraso mula sa Talaang Aklat. Basahin ang kahulugan at ilagay ito sa angkop na taludtod.'
+    )}</p>
+    <p class="poem-status" role="status">${safe(status)}${held ? `<span lang="es">${held.fragment}</span> · ${ink(held.gloss, lang)}` : ''}</p>
+    <div class="poem-columns" data-picked="${!!held}"><div>${strips}</div><div>${stanzas}</div></div>
+  </section>`;
+}
+
 export function notebookSpread(lang: Language, section: NotebookSection, progress: NotebookProgress) {
   const en = lang === 'en';
-  const chapter = chapters.find((item) => item.id === section)!;
-  const found = notesFor(section, progress);
+  const chapterId = section === 'poem' ? 'fort' : section;
+  const chapter = chapters.find((item) => item.id === chapterId)!;
+  const found = notesFor(chapterId, progress);
   const foundCount = found.filter((item) => item.discovered).length;
   const reflectionReady =
-    section === 'berlin' ? progress.berlin.phase === 3 :
-    section === 'hongKong' ? progress.hongKong.phase === 3 : progress.fort.step >= 1;
+    chapterId === 'berlin' ? progress.berlin.phase === 3 :
+    chapterId === 'hongKong' ? progress.hongKong.phase === 3 : progress.fort.step >= 1;
   return `<div class="journal-scrim">
     <section class="journal-paper" role="dialog" aria-modal="true" aria-labelledby="journal-title">
       <header class="journal-heading">
@@ -168,9 +225,12 @@ export function notebookSpread(lang: Language, section: NotebookSection, progres
             id="journal-section-${ch.id}" data-action="notebook-section" data-value="${ch.id}"
             aria-pressed="${ch.id === section}"><span class="journal-number">0${index + 1}</span>
             <span>${ink(ch.title, lang)}<small>${ch.date}</small></span></button>`).join('')}
+          ${progress.poem ? `<button type="button" class="journal-chapter journal-ink-action ${section === 'poem' ? 'is-selected' : ''}"
+            id="journal-section-poem" data-action="notebook-section" data-value="poem" aria-pressed="${section === 'poem'}"
+            ><span>${en ? 'Manuscript' : 'Manuskrito'}</span></button>` : ''}
           <p class="journal-side-note">${en ? 'Look closely. What you find stays in these pages.' : 'Pagmasdan nang mabuti. Mananatili rito ang mga natuklasan.'}</p>
         </nav>
-        <div class="journal-leaf" aria-live="polite">
+        ${section === 'poem' && progress.poem ? poemLeaf(lang, progress.poem) : `<div class="journal-leaf" aria-live="polite">
           <div class="journal-place"><span>${ink(chapter.title, lang)}</span><span>${chapter.date}</span></div>
           <h2>${en ? 'What I remember' : 'Ang aking naaalala'}</h2>
           <p class="journal-leaf-intro">${en ? 'These notes appear as you uncover the story.' : 'Lilitaw ang mga tala habang natutuklasan ang kuwento.'}</p>
@@ -182,11 +242,11 @@ export function notebookSpread(lang: Language, section: NotebookSection, progres
             </article>`).join('')}
           </div>
           ${reflectionReady ? `<aside class="journal-reflection"><span>${en ? 'A thought to carry forward' : 'Isang diwang babaunin'}</span>
-            <p>“${ink(thoughts[section], lang)}”</p>
+            <p>“${ink(thoughts[chapterId], lang)}”</p>
             <small>${en ? 'Dramatized reflection, not a historical quotation' : 'Kathang-isip na pagninilay, hindi siping historikal'}</small></aside>` : ''}
-        </div>
+        </div>`}
       </div>
-      <footer class="journal-footer"><span>${foundCount} / ${found.length} ${en ? 'notes discovered' : 'tala ang natuklasan'}</span>
+      <footer class="journal-footer"><span ${section === 'poem' ? 'hidden' : ''}>${foundCount} / ${found.length} ${en ? 'notes discovered' : 'tala ang natuklasan'}</span>
         <span>${en ? 'Your discoveries are kept automatically' : 'Awtomatikong naitatala ang iyong mga natuklasan'}</span></footer>
     </section>
   </div>`;

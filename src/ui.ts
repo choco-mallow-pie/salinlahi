@@ -151,7 +151,7 @@ const recordSources = [
     ['National Parks Development Committee', fort.visitSource],
     ['Mi último adiós', 'https://www.gutenberg.org/ebooks/18600'],
   ],
-  [],
+  [['Mi último adiós', import.meta.env.BASE_URL + 'poem/mi-ultimo-adios.txt']],
   [],
 ];
 export function recordText(page: number, lang: Language) {
@@ -298,7 +298,16 @@ export class GameUI {
     const justClosedNotebook = this.notebookWasOpen && !v.notebookOpen;
     this.notebookWasOpen = v.notebookOpen;
     if (v.notebookOpen) {
-      this.notebook.innerHTML = notebookSpread(v.lang, v.notebookSection, v.notebookProgress);
+      const spread = notebookSpread(v.lang, v.notebookSection, v.notebookProgress);
+      const oldPoem = this.notebook.querySelector<HTMLElement>('.poem-leaf');
+      if (oldPoem && v.notebookSection === 'poem') {
+        const next = document.createRange().createContextualFragment(spread);
+        const status = oldPoem.querySelector('.poem-status')!;
+        const nextStatus = next.querySelector('.poem-status')!.innerHTML;
+        // Keep the live region mounted so screen readers announce feedback.
+        if (status.innerHTML !== nextStatus) status.innerHTML = nextStatus;
+        oldPoem.querySelector('.poem-columns')!.replaceWith(next.querySelector('.poem-columns')!);
+      } else this.notebook.innerHTML = spread;
       const previous = activeId
         ? this.notebook.querySelector<HTMLElement>('#' + CSS.escape(activeId))
         : null;

@@ -149,8 +149,8 @@ export const cards = {
     'BAGUMBAYAN, 30 DISYEMBRE 1896. Binaril si Rizal nang 7:03 ng umaga, sa kinalalagyan ngayon ng Rizal Park. Iba ang nagbigay sa tula ng pamagat nito, Mi último adiós. Mga sanggunian: National Parks Development Committee; Intramuros Administration.'
   ),
   T21: bi(
-    "WHAT WE STAGED. Rizal's spoken thoughts here are invented, except the poem's last line and the whisper at the door. The proof and envelope on his table, the loan slip, the bell and the doctor's bag are staging, and no one knows the hour he wrote.",
-    'ANG AMING ITINANGHAL. Kathang-isip ang mga sinasabi ni Rizal dito, maliban sa huling taludtod ng tula at sa bulong sa may pinto. Pagtatanghal lamang ang pruweba at sobre sa mesa niya, ang papel ng pautang, ang kampanilya at ang maletin; at walang nakaaalam kung anong oras siya sumulat.'
+    'WHAT WE STAGED. The Spanish verse is Rizal’s. The two gaps, their links to the memories, the notebook, dialogue and handled objects are dramatized. The drawer, brazier and bell show imagined possibilities. The hour of composition is uncertain.',
+    'ANG AMING ITINANGHAL. Kay Rizal ang tulang Espanyol. Itinanghal ang dalawang puwang, kaugnayan sa mga alaala, talaan, usapan at mga bagay. Guniguni ang mga pasya sa kahon, apuyan at kampanilya. Hindi tiyak ang oras ng pagsulat.'
   ),
   T22: bi(
     'WAYS BACK. The proof returns you to Berlin, and the envelope to Hong Kong. The pen begins the afternoon again.',
