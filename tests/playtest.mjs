@@ -295,7 +295,7 @@ try {
     await page.locator('[data-poem-gap="' + id + '"]').click();
   }
   assert.equal((await visit()).poemPlaced.length, 4);
-  await button('notebook-toggle').click();
+  await page.locator('#journal-close').click();
   await hold('write');
   assert.equal((await visit()).step, 1);
   await noVoice();

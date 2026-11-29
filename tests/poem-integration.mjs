@@ -11,7 +11,7 @@ const newPage=async (seed)=>{
 };
 const snap=p=>p.evaluate(()=>window.__salinlahi.snapshot());
 const wait=(p,fn,arg)=>p.waitForFunction(fn,arg,{timeout:60000,polling:100});
-const action=(p,id)=>p.locator('[data-action="'+id+'"]').first().click();
+const action=(p,id)=>id==='notebook-toggle'?p.locator('#journal-close').click():p.locator('[data-action="'+id+'"]').first().click();
 const target=(p,k)=>p.evaluate(k=>window.__THREE_GAME_TEST_HOOKS__.applyTarget(k),k);
 const seed=(phases,placed=[])=>({memories:phases.map(phase=>({phase,echoed:false,visited:phase>0,burned:false,fireSeen:false})),lidOpen:false,hollow:false,step:0,room:0,penRest:true,record:false,page:0,notebookReady:false,returnAfter:null,heard:['F01','F02','B01','B02','B03','B04','B05','H01','H02','H03','H04','H05','R01','R02'],poemPlaced:placed,poemSeen:[]});
 try {
