@@ -8,6 +8,7 @@ import { Stage } from './stage';
 import { PreviewCadence, selectQuality } from './preview-quality';
 import { GameUI, recordText, type Marker } from './ui';
 import type { NotebookSection } from './notebook';
+import { earnedFragments, fragment, fragmentIds, poemComplete, verses, type FragmentId } from './poem';
 import { EscapeSkipHold } from './hold-skip';
 import { BERLIN_ECHO_VOICE_AT, BERLIN_ECHO_REWIND_AT, BERLIN_ECHO_END_AT, berlinEchoBeat, type BerlinEchoBeat } from './berlin-echo';
 
@@ -34,6 +35,8 @@ type Visit = {
   notebookReady: boolean;
   returnAfter: number | null;
   heard: CueId[];
+  poemPlaced: FragmentId[];
+  poemSeen: FragmentId[];
 };
 type Target = {
   key: string;
@@ -67,6 +70,8 @@ const fresh = (): Visit => ({
   notebookReady: false,
   returnAfter: null,
   heard: [],
+  poemPlaced: [],
+  poemSeen: [],
 });
 function restore(): Visit | null {
   try {
@@ -101,6 +106,10 @@ function restore(): Visit | null {
       ? [...new Set<CueId>(v.heard.filter((id: CueId) => id in dialogue))]
       : [];
     value.page = range(v.page, 7) ? v.page : 0;
+    // Existing mid-finale and completed saves never regress behind the new puzzle.
+    const earned = earnedFragments(value.memories);
+    value.poemPlaced = value.step > 0 ? [...fragmentIds] : earned.filter(id => Array.isArray(v.poemPlaced) && v.poemPlaced.includes(id));
+    value.poemSeen = earned.filter(id => Array.isArray(v.poemSeen) && v.poemSeen.includes(id));
     value.memories.forEach((m, i) => {
       // The burn is an imagined animation, never a permanent saved loss.
       // Reloading in mid-echo restores the pages and shows the recovery prompt.
@@ -163,6 +172,10 @@ let studyingStove = false,
   paused = false,
   restartArmed = false,
   firstArrival = false;
+let poemOpen = false, poemSelected: FragmentId | null = null, poemTarget: FragmentId | null = null;
+let poemHelp = false, poemFeedback = '', poemFresh: FragmentId[] = [];
+let poemAttempts: Partial<Record<FragmentId, number>> = {};
+const poemReady = () => complete() && poemComplete(visit.poemPlaced);
 let motion: 'fold' | 'tuck' | null = null,
   motionAge = 0,
   afterVoice = 0;
@@ -356,6 +369,8 @@ function objective() {
       'Folded twice, it fits in his palm. Footsteps in the corridor.',
       'Kasya sa palad ang nakatiklop na papel. May mga yabag sa pasilyo.'
     );
+  if (visit.step === 0 && complete() && !poemReady())
+    return tr('The remembered words are in Talaang Aklat. Look at the poem.', 'Nasa Talaang Aklat ang mga naalalang salita. Tingnan ang tula.');
   if (visit.step === 1 || complete())
     return tr('The afternoon light reaches the page.', 'Tumatama sa pahina ang liwanag ng hapon.');
   return tr(
@@ -427,6 +442,7 @@ function refresh() {
     notebookReady: visit.notebookReady,
     notebookOpen,
     notebookSection,
+    poem: poemOpen ? { earned: earnedFragments(visit.memories), placed: visit.poemPlaced, fresh: poemFresh, selected: poemSelected, target: poemTarget, help: poemHelp, feedback: poemFeedback, muted: sound.muted } : undefined,
     notebookProgress: {
       berlin: visit.memories[0],
       hongKong: visit.memories[1],
@@ -456,6 +472,7 @@ function setState(s: State) {
   if (s !== 'MemoryDiorama') berlinEchoElapsed = null;
   if (notebookOpen) {
     notebookOpen = false;
+    closePoem();
     sound.visibility(paused || document.hidden);
   }
   studyingStove = false;
@@ -532,6 +549,7 @@ function setupTargets() {
   add('replaceLid', w.lid, bi('Set the lid back', 'Ibalik ang takip'));
   add('closeLid', w.lid, bi('Close the stove', 'Isara ang kalan'));
   add('hollow', w.hollow, bi('Examine the hollow', 'Suriin ang puwang'), hold, true);
+  add('compose', w.paper, bi('Restore the poem', 'Ibalik ang mga salita'), bi('Hold to examine the manuscript and Talaang Aklat', 'Diinan para suriin ang manuskrito at Talaang Aklat'));
   add('write', w.paper, bi('Write the last line', 'Isulat ang huling taludtod'));
   add('fold', w.paper, bi('Fold the farewell', 'Tiklupin ang tula'));
   add('tuck', w.hollow, bi('Hide the page inside', 'Itago sa loob ang pahina'));
@@ -557,7 +575,7 @@ function candidates() {
     if (studyingStove)
       return byKey(visit.hollow && visit.step === 2 ? ['tuck', 'replaceLid'] : ['hollow', 'replaceLid']);
     const keys = ['hub0', 'hub1', 'lamp'];
-    if (visit.step === 0) keys.push(complete() ? 'write' : 'waitPage');
+    if (visit.step === 0) keys.push(poemReady() ? 'write' : 'compose');
     if (visit.step === 1) keys.push('fold');
     if (visit.step === 3) keys.push('closeLid');
     else if (visit.lidOpen) keys.push(visit.hollow && visit.step === 2 ? 'tuck' : 'hollow', 'replaceLid');
@@ -610,10 +628,10 @@ function guides(key: string) {
   }
   if (state !== 'HubExploration') return false;
   if (!complete())
-    return (key === 'hub0' && visit.memories[0].phase < 3) || (key === 'hub1' && visit.memories[1].phase < 3);
+    return (key === 'compose' && earnedFragments(visit.memories).some(id => !visit.poemPlaced.includes(id))) || (key === 'hub0' && visit.memories[0].phase < 3) || (key === 'hub1' && visit.memories[1].phase < 3);
   const next =
     visit.step === 0
-      ? 'write'
+      ? (poemReady() ? 'write' : 'compose')
       : visit.step === 1
         ? 'fold'
         : visit.step === 2
@@ -684,6 +702,7 @@ function updateArt(snap = false) {
     stage.setMemoryLight(i, m.echoed);
   });
   stage.world.setFort(visit.step, visit.lidOpen, visit.penRest, visit.record ? visit.page : -1);
+  stage.world.setPoemDraft(visit.poemPlaced, visit.step);
   stage.setAfternoon(
     visit.memories.map((m) => m.phase === 3),
     visit.step,
@@ -866,7 +885,7 @@ function apply(target: Target) {
       showEvidence(
         target,
         m.clueTitle,
-        m.clueText,
+        current === 1 ? bi(read(m.clueText, 'en') + '\n\nThe clinic ledger recalls the patients and family Rizal could have stayed with.', read(m.clueText, 'tl') + '\n\nAng talaan ng klinika ay paalala ng mga pasyente at pamilyang maaari niyang makasama.') : m.clueText,
         current === 0
           ? bi('Berlin · printer’s estimate', 'Berlin · kuwenta ng imprenta')
           : bi('Hong Kong · 20 June 1892', 'Hong Kong · 20 Hunyo 1892')
@@ -939,7 +958,11 @@ function apply(target: Target) {
       bi('Brass. Clean and dry, a thumb deep.', 'Tanso. Malinis at tuyo. Isang hinlalaki ang lalim.'),
       bi('Fort Santiago', 'Fort Santiago')
     );
+  } else if (key === 'compose') {
+    openPoem();
+    return;
   } else if (key === 'write') {
+    if (!poemReady()) return;
     visit.step = 1;
     sound.play('ink');
     once('F04');
@@ -1002,7 +1025,11 @@ function tick(dt: number) {
       else {
         visit.returnAfter = null;
         setState('HubExploration');
-        if (complete() && !visit.step && !visit.heard.includes('F04') && justFinished) finalRest = 7;
+        if (!visit.step && justFinished) {
+          once(current === 0 ? 'R01' : 'R02');
+          touchText = tr('Fresh ink waits in Talaang Aklat. Hold the manuscript to restore the words.', 'May sariwang tinta sa Talaang Aklat. Diinan ang manuskrito upang ibalik ang mga salita.');
+          touchUntil = time + 8;
+        }
         if (visit.step === 2) stage.fold(1);
       }
       justFinished = false;
@@ -1152,7 +1179,99 @@ function lock() {
     lockDenied = true;
   }
 }
+function closePoem() {
+  poemOpen = false;
+  poemSelected = poemTarget = null;
+  poemHelp = false;
+  poemFeedback = '';
+  poemFresh = [];
+  window.speechSynthesis?.cancel();
+}
+function openPoem() {
+  if (state !== 'HubExploration' || visit.step !== 0 || paused || evidence || studyingStove || motion || firstArrival || speakingFirst()) return;
+  escapeSkip.cancel();
+  poemOpen = notebookOpen = true;
+  poemSelected = poemTarget = null;
+  poemHelp = false;
+  poemFeedback = '';
+  poemFresh = earnedFragments(visit.memories).filter(id => !visit.poemSeen.includes(id));
+  visit.poemSeen.push(...poemFresh);
+  cancelInputs();
+  if (locked()) document.exitPointerLock();
+  sound.visibility(true);
+  lastFrame = performance.now();
+  save();
+  refresh();
+}
+function poemSpeak(text: string) {
+  if (sound.muted || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'es-ES';
+    utterance.rate = .82;
+    const voice = window.speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('es'));
+    // Do not mispronounce the original using an unrelated locale.
+    if (!voice) return;
+    utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  } catch {}
+}
+function poemAction(name: string, value?: string) {
+  if (!poemOpen) return;
+  const earned = earnedFragments(visit.memories);
+  if (name === 'poem-pick') {
+    const f = fragment(value);
+    if (!f || !earned.includes(f.id) || visit.poemPlaced.includes(f.id)) return;
+    poemSelected = poemSelected === f.id ? null : f.id;
+    poemTarget = null;
+    poemFeedback = '';
+  } else if (name === 'poem-cancel') {
+    poemSelected = poemTarget = null;
+    poemFeedback = '';
+  } else if (name === 'poem-hint') {
+    poemHelp = !poemHelp;
+    poemFeedback = poemHelp ? tr('Compare the ending sound groups: IDA, EN, ENTE, OR.', 'Ihambing ang mga tunog: IDA, EN, ENTE, OR.') : '';
+  } else if (name === 'poem-hear') {
+    const a = fragment(poemSelected ?? undefined), b = fragment(poemTarget ?? undefined);
+    if (a && b) poemSpeak(b.anchor + '. ' + a.ending);
+    return;
+  } else if (name === 'poem-place' || name === 'poem-drop') {
+    const [dropped, destination] = name === 'poem-drop' ? (value ?? '').split(':') : [poemSelected ?? '', value];
+    const a = fragment(dropped), b = fragment(destination);
+    if (!b || visit.poemPlaced.includes(b.id)) return;
+    if (!a || !earned.includes(a.id) || visit.poemPlaced.includes(a.id)) {
+      poemFeedback = tr('Lift a strip from Talaang Aklat first.', 'Pumili muna ng papel sa Talaang Aklat.');
+    } else if (a.id !== b.id) {
+      poemSelected = a.id;
+      poemTarget = b.id;
+      const count = poemAttempts[a.id] = (poemAttempts[a.id] ?? 0) + 1;
+      poemFeedback = tr('Try another place: ', 'Subukan ang ibang puwang: ') + b.anchor + ' … ' + a.ending + '.';
+      if (count >= 2) {
+        poemHelp = true;
+        poemFeedback += ' ' + b.rhyme + ' / ' + a.rhyme + '.';
+      }
+      if (count >= 3) poemFeedback += tr(' Look for the line that rhymes with ', ' Hanapin ang taludtod na katugma ng ') + a.anchor + '.';
+      poemSpeak(b.anchor + '. ' + a.ending);
+    } else {
+      visit.poemPlaced.push(a.id);
+      poemFresh = poemFresh.filter(id => id !== a.id);
+      poemSelected = poemTarget = null;
+      poemFeedback = poemReady() ? tr('The manuscript is ready. Return to the desk and write the last line.', 'Handa na ang manuskrito. Bumalik sa mesa at isulat ang huling taludtod.') :
+        tr('The ink settles into the page. ', 'Naisulat na ang tinta. ') + b.anchor + ' … ' + a.ending + '.';
+      poemSpeak(verses.find(v => v.n === b.stanza)!.lines[b.line] + ' ' + a.text);
+      updateArt();
+      save();
+    }
+  } else return;
+  refresh();
+}
 function action(name: string, value?: string) {
+  if (name.startsWith('poem-')) {
+    if (name === 'poem-open') openPoem();
+    else poemAction(name, value);
+    return;
+  }
   if (name === 'start-over') {
     if (!paused) return;
     if (!window.confirm(tr(
@@ -1177,6 +1296,7 @@ function action(name: string, value?: string) {
     escapeSkip.cancel();
     if (notebookOpen) {
       notebookOpen = false;
+      closePoem();
       sound.visibility(paused || document.hidden);
       lastFrame = performance.now();
       refresh();
@@ -1315,7 +1435,7 @@ function track(e: PointerEvent) {
 function startHold(key: string | null, method: Held['method'], code = '', pointerId = -1, proxy = false) {
   if (paused || notebookOpen || !key || held || speakingFirst() || !active.some((a) => a.key === key)) return;
   if (state === 'MemoryDiorama' && entryReady) return;
-  if (state === 'MemoryDiorama' && /^(hesitate|commit)/.test(key) && !heard(memoryCue(4))) {
+  if (state === 'MemoryDiorama' && /^(hesitate|commit|burn)/.test(key) && !heard(memoryCue(4))) {
     once(memoryCue(4));
     return;
   }
@@ -1358,7 +1478,7 @@ function controls() {
     if (el === canvas && !locked()) canvas.setPointerCapture(e.pointerId);
   });
   document.addEventListener('pointermove', (e) => {
-    if (!e.isPrimary || locked()) return;
+    if (!e.isPrimary || locked() || notebookOpen) return;
     track(e);
     if (
       evidence &&
@@ -1440,6 +1560,7 @@ function controls() {
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (notebookOpen) {
+      if (poemOpen && e.code === 'Escape' && poemSelected && !e.repeat) { poemAction('poem-cancel'); e.preventDefault(); return; }
       if (!e.repeat && (e.code === 'KeyF' || e.code === 'Escape')) {
         action('notebook-toggle');
         e.preventDefault();
@@ -1539,6 +1660,7 @@ function controls() {
     escapeSkip.cancel();
     cancelInputs();
     lastFrame = performance.now();
+    if (document.hidden) window.speechSynthesis?.cancel();
     sound.visibility(document.hidden || paused || notebookOpen);
   });
   window.addEventListener('resize', () => stage.resize());
@@ -1606,6 +1728,8 @@ function diagnostics() {
     paused,
     notebookOpen,
     notebookSection,
+    poemOpen,
+    poemEarned: earnedFragments(visit.memories),
     holdSeconds,
     firstArrival,
     entryReady,

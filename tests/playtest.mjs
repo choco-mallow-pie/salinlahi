@@ -287,6 +287,15 @@ try {
     }
   }
   await look(3);
+  await noVoice();
+  await hold('compose');
+  await waitFor(() => window.__salinlahi.snapshot().poemOpen);
+  for (const id of ['h1', 'h2', 'b1', 'b2']) {
+    await page.locator('[data-poem-strip="' + id + '"]').click();
+    await page.locator('[data-poem-gap="' + id + '"]').click();
+  }
+  assert.equal((await visit()).poemPlaced.length, 4);
+  await button('notebook-toggle').click();
   await hold('write');
   assert.equal((await visit()).step, 1);
   await noVoice();
@@ -332,7 +341,7 @@ try {
   await state('EducationalSummary');
   await shot('historical-record');
   assert.equal((await visit()).page, 0);
-  assert.equal((await visit()).heard.length, 16);
+  assert.equal((await visit()).heard.length, 18);
   for (let i = 1; i < 8; i++) {
     await hold('bookRight', { proxy: true, keyboard: i % 2 === 0 });
     assert.equal((await visit()).page, i);

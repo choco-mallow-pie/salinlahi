@@ -1,0 +1,47 @@
+/* Fort desk composition view: the room remains visible behind the two physical folios. */
+.poem-scrim { background: #120c08b8; backdrop-filter: blur(2px); padding: clamp(12px,3vh,32px) clamp(12px,4vw,54px); }
+.poem-desk { width: min(1140px,100%); max-height: 94dvh; display:flex;flex-direction:column; gap:12px; color:#f3e4c9; overflow:auto; scrollbar-color:#9e7a49 #2f251c; }
+.poem-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; padding: 0 6px; }
+.poem-kicker { font:600 11px/1.3 var(--sans); letter-spacing:.15em;text-transform:uppercase; color:#c3a67a; }
+.poem-heading h1 { font:500 clamp(32px,4.2vw,51px)/1 var(--serif); margin:4px 0; }
+.poem-heading p:last-child { font-size:14px;color:#dfc9a8; }
+.game-interface .poem-close { flex-shrink:0; border:1px solid #ad9061; background:#2a2018e8; padding:10px 13px; color:#f6e7c9; }
+.poem-close kbd { font-size:11px; border:1px solid #a88a60; border-radius:3px;padding:3px 5px;margin-left:5px; }
+.poem-spread { display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:stretch; }
+.poem-leaf { min-width:0;position:relative; color:#432c1d; background:#e7d0a6 url('/textures/journal-paper.webp') center / 100% 100%; box-shadow:0 8px 28px #0009,inset 0 0 24px #65472132; padding:clamp(18px,2.4vw,34px);border:1px solid #ac8c59; border-radius:2px 7px 3px 4px; }
+.poem-leaf .poem-kicker { color:#785738; }
+.poem-notebook { box-shadow:0 9px 28px #000b, inset 7px 0 18px #5d3c2922; }
+.poem-notebook h2 { font:500 clamp(29px,3vw,42px)/1 var(--serif); margin:6px 0 10px; }
+.poem-instruction { font-size:14px;line-height:1.4; }
+.poem-stanza { padding-top:8px;margin-top:12px;border-top:1px solid #8e6a453d; }
+.poem-stanza header { display:flex; justify-content:space-between; color:#795536;font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px; }
+.poem-verse { font:500 italic clamp(17px,1.72vw,22px)/1.23 var(--serif); margin:2px 0!important;color:#422e1e;overflow-wrap:break-word; }
+.poem-verse u { text-decoration-style:dotted; text-underline-offset:3px; }
+.game-interface .poem-gap { margin:3px 0 5px; padding:5px 9px; min-height:35px; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; border:1px dashed #956f42; background:#8753230e; color:#6d4929; font-size:13px; }
+.poem-gap small { text-align:right; color:#745235; font:400 12px/1.25 var(--sans); }
+.game-interface .poem-gap:hover,.game-interface .poem-gap.is-target { background:#fff6d2a0; border-color:#835524; }
+.game-interface .poem-gap:focus-visible,.game-interface .poem-strip:focus-visible,.game-interface .poem-tools button:focus-visible {outline:2px solid #6d431d;outline-offset:2px;}
+.poem-gloss { font-size:12px; color:#704d32; line-height:1.35;margin:8px 0 0!important; }
+.poem-strips {display:grid; gap:8px;margin-top:15px;}
+.game-interface .poem-strip { position:relative; display:block;width:100%;text-align:left; background:linear-gradient(110deg,#f7e8c4,#e8d0a4);border:1px solid #ae8b57;box-shadow:0 3px 8px #6b431b29; padding:9px 13px 10px;cursor:grab; color:#4a2e1b; }
+.poem-strip strong { display:block;font:500 italic 23px/1.1 var(--serif);padding-right:15px; }
+.poem-strip small { display:block;font:400 12px/1.35 var(--sans); color:#785738;margin-top:4px; }
+.poem-strip-grip { position:absolute;right:8px;top:10px;color:#9e7b53;font-size:20px; }
+.game-interface .poem-strip:hover,.game-interface .poem-strip[aria-pressed=true] { background:#fff1ca;border-color:#845525;box-shadow:0 2px 11px #c093454d; }
+.poem-strip[aria-pressed=true]{outline:2px solid #926632;transform:translateY(-1px)}
+.poem-empty { padding:16px 0; color:#7b5737;font:italic 22px/1.25 var(--serif); }
+.poem-feedback { border-left:2px solid #9a7347;background:#6b44180b;padding:9px 12px;min-height:48px;margin:13px 0 8px;font-size:14px; }
+.poem-tools { display:flex;gap:7px; flex-wrap:wrap; }
+.game-interface .poem-tools button { padding:6px 10px;border:1px solid #a8885c;background:#dec39955;color:#593d26;font-size:12px; }
+.game-interface .poem-tools button:disabled {opacity:.45;}
+.poem-context { margin:12px 0 0;border-top:1px solid #8e6a454f;padding-top:8px;font-size:13px; }
+.poem-context summary{cursor:pointer;font-weight:600;}.poem-context div{padding:8px 0;border-bottom:1px solid #8e6a4533;}
+.poem-context p{font-size:12px;margin:3px 0!important;}
+.poem-note { font:400 11px/1.35 var(--sans);color:#775637;margin-top:14px!important;}
+.poem-bottom { display:flex;justify-content:space-between;color:#d4bc95;gap:10px;font-size:12px;padding:0 6px; }
+.fresh-ink strong { animation: poem-ink 1.6s ease both; }
+.poem-restored span { animation:poem-settle .65s ease; }
+@keyframes poem-ink {0%{clip-path:inset(0 100% 0 0);color:#a16d2c;text-shadow:0 0 5px #eab551}100%{clip-path:inset(0 0 0 0);color:#4a2e1b;text-shadow:none}}
+@keyframes poem-settle {from{color:#ad732e;text-shadow:0 0 6px #edbf62}to{color:#422e1e;text-shadow:none}}
+@media(max-width:740px){.poem-scrim{padding:12px}.poem-desk{max-height:96dvh}.poem-spread{grid-template-columns:1fr}.poem-heading{align-items:start;gap:8px}.poem-heading h1{font-size:31px}.poem-heading p:last-child{font-size:12px}.game-interface .poem-close{font-size:12px;padding:8px}.poem-notebook{grid-row:1}.poem-verse{font-size:19px}.poem-leaf{padding:18px}.poem-gap{min-height:42px!important}}
+@media(prefers-reduced-motion:reduce){.fresh-ink strong,.poem-restored span{animation:none}.poem-strip[aria-pressed=true]{transform:none}}

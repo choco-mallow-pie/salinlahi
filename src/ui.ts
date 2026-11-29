@@ -4,6 +4,7 @@ import { berlinEchoCopy, type BerlinEchoBeat } from './berlin-echo';
 import './hold-skip.css';
 import { fort, memories, read, type Language } from './history';
 import { cards } from './dialogue';
+import { poemSpread, type PoemView } from './poem';
 import { notebookHud, notebookSpread, type NotebookSection, type NotebookProgress } from './notebook';
 
 export type Marker = {
@@ -44,6 +45,7 @@ export type View = {
   notebookOpen: boolean;
   notebookSection: NotebookSection;
   notebookProgress: NotebookProgress;
+  poem?: PoemView;
   ready: boolean;
 };
 
@@ -249,6 +251,23 @@ export class GameUI {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-action]');
       if (button && !button.disabled) action(button.dataset.action!, button.dataset.value);
     });
+    root.addEventListener('dragstart', (e) => {
+      const strip = (e.target as Element).closest<HTMLElement>('[data-poem-strip]');
+      if (!strip || !e.dataTransfer) return;
+      e.dataTransfer.setData('application/x-salinlahi-fragment', strip.dataset.poemStrip!);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    root.addEventListener('dragover', (e) => {
+      if ((e.target as Element).closest('[data-poem-gap]') && e.dataTransfer?.types.includes('application/x-salinlahi-fragment')) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      }
+    });
+    root.addEventListener('drop', (e) => {
+      const gap = (e.target as Element).closest<HTMLElement>('[data-poem-gap]');
+      const id = e.dataTransfer?.getData('application/x-salinlahi-fragment');
+      if (gap && id) { e.preventDefault(); action('poem-drop', id + ':' + gap.dataset.poemGap); }
+    });
     root.addEventListener('change', (e) => {
       if (e.target instanceof HTMLSelectElement && e.target.id === 'hold-duration')
         action('holdTime', e.target.value);
@@ -298,7 +317,14 @@ export class GameUI {
     const justClosedNotebook = this.notebookWasOpen && !v.notebookOpen;
     this.notebookWasOpen = v.notebookOpen;
     if (v.notebookOpen) {
-      this.notebook.innerHTML = notebookSpread(v.lang, v.notebookSection, v.notebookProgress);
+      const oldScroll = this.notebook.querySelector<HTMLElement>('.poem-desk')?.scrollTop ?? 0;
+      this.notebook.innerHTML = v.poem ? poemSpread(v.lang, v.poem) : notebookSpread(v.lang, v.notebookSection, v.notebookProgress);
+      const desk = this.notebook.querySelector<HTMLElement>('.poem-desk');
+      if (desk) desk.scrollTop = oldScroll;
+      if (!v.poem && v.state === 'HubExploration' && v.notebookProgress.fort.step === 0) {
+        this.notebook.querySelector('.journal-footer')?.insertAdjacentHTML('beforeend',
+          '<button type="button" id="journal-poem" class="journal-ink-action" data-action="poem-open">' + tr('Open the poem →', 'Buksan ang tula →') + '</button>');
+      }
       const previous = activeId
         ? this.notebook.querySelector<HTMLElement>('#' + CSS.escape(activeId))
         : null;

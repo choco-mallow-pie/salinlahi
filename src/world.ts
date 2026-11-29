@@ -2,7 +2,8 @@ import * as T from 'three';
 import { bake, block, face, group, lathe, loop, oval, rod, tube, vec } from './art-geometry';
 import { cellShell, groundContact, runner, trunk, writingTable } from './art-furniture';
 import { mat } from './art-materials';
-import { print } from './art-print';
+import { print, poemDraft } from './art-print';
+import type { FragmentId } from './poem';
 import { book, dipPen, flame, inkBottle, letter, oilLamp, pageStack, sheet, stoveProp } from './art-props';
 import {
   berlinInterior,
@@ -49,6 +50,7 @@ export type WorldArt = {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   setMemory(id: number, phase: number, whatIf: boolean, visited?: boolean, burned?: boolean): void;
   setFort(step: number, lidOpen: boolean, penRest?: boolean, recordPage?: number): void;
+  setPoemDraft(placed: readonly FragmentId[], step: number): void;
   inscribeRecord(page: number, heading: string, body: string, source: string): void;
   gesture(action: 'lamp' | 'hollow' | 'page'): void;
   tick(dt: number): void;
@@ -233,7 +235,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
   const paper = group(fort, 0.52, 1.002, 0.31);
   paper.name = 'The untitled farewell';
   paper.rotation.y = 0.08;
-  sheet(paper, 'unfinished', 0.339, 0.488, 0, 0.001, 0, 0.005);
+  const draft = sheet(paper, 'unfinished', 0.339, 0.488, 0, 0.001, 0, 0.005);
   const writing = sheet(paper, 'farewell', 0.339, 0.488, 0, 0.0023, 0, 0.005);
   // Reveal the completed sheet in the same direction as the nib. The earlier
   // lines on the draft and the completed texture occupy precisely the same place.
@@ -736,6 +738,7 @@ export function buildWorld(scene: T.Scene): WorldArt {
     family,
     flames,
     setFort,
+    setPoemDraft(placed, step) { draft.material = step === 0 && placed.length < 4 ? poemDraft(placed) : print('unfinished'); },
     setMemory,
     tick,
     anchors: {

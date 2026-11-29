@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fragments, verses, type FragmentId } from './poem';
 import { canvas, inkMaterial, seeded, texture } from './art-materials';
 
 type C = CanvasRenderingContext2D;
@@ -592,4 +593,30 @@ export function courtyardWindow() {
     toneMapped: false,
   });
   return courtyard;
+}
+
+// Front-side working excerpts: only the four designated half-lines are blank.
+// The completed back side is revealed before the original final-line writing.
+const poemDraftCache = new Map<string, T.Material>();
+export function poemDraft(placed: readonly FragmentId[]) {
+  const key = fragments.map(f => placed.includes(f.id) ? '1' : '0').join('');
+  const cached = poemDraftCache.get(key);
+  if (cached) return cached;
+  const c = canvas(512, 640);
+  fibre(c);
+  c.fillStyle = '#4e4032';
+  let y = 58;
+  for (const st of verses) {
+    for (let i = 0; i < st.lines.length; i++) {
+      const f = fragments.find(f => f.stanza === st.n && f.line === i);
+      const full = st.lines[i] + (f ? placed.includes(f.id) ? ' ' + f.text : ' __________________' : '');
+      label(c, full, 26, y, 17.5, script, 'italic', 'left');
+      y += 40;
+    }
+    y += 32;
+  }
+  const material = inkMaterial(c, T.DoubleSide);
+  material.name = 'Working farewell front ' + key;
+  poemDraftCache.set(key, material);
+  return material;
 }

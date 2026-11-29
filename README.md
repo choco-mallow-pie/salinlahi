@@ -58,3 +58,7 @@ Rizal’s private voice, the family’s dialogue, the paper props and the arrang
 - The period views and portrait. [Berlin, Library of Congress](https://www.loc.gov/item/2002713620/) · [Hong Kong, John Thomson, Wellcome Collection](https://wellcomecollection.org/works/fyzgdx28) · [Portrait of José Rizal](https://commons.wikimedia.org/wiki/File:Jose_Rizal_full.jpg)
 - Rizal’s illustrated cover of the first edition of the Noli. [Public-domain scan](https://commons.wikimedia.org/wiki/File:Noli_Me_Tangere.jpg)
 - The Intramuros doorway uses a cropped view of Calle Nueva in 1899. [Library of Congress](https://www.loc.gov/item/2003690127/)
+
+### Interactive farewell (Prototype A)
+
+This branch integrates the four-strip rhyme experiment into the real 3D game. Run the usual `npm run dev` and open the root URL. Hold the manuscript at the Fort Santiago desk (or open Talaang Aklat and choose Open the poem). The Berlin/Hong Kong evidence and committed choices unlock fragments; restore all four to enable writing the final line. The existing fold, stove and family handoff remain unchanged. The older standalone prototype is a reference only. Spanish wording and thematic connections are provisional; read-aloud uses an available Spanish browser voice.
