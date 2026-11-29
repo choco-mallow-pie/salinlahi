@@ -6,6 +6,8 @@ Developer handoff — gameplay-focused and repository-grounded
 
 Status: Feature proposal. The repository was reviewed read-only; no files were changed.
 
+> **30 November 2026 decision:** The finale and poem-reconstruction exclusions below describe the earlier proposal. For the current selected prototype direction, see [Ang Huling Pahina — The Rhyme That Answers](Ang_Huling_Pahina_Rhyme_Spec.md). It supersedes conflicting finale guidance; retain the clue journal and historical guardrails where compatible. This is a design decision, not proof of implementation.
+
 ## 1. Locked-in settings and current game route
 
 Berlin and Hong Kong are the two locked-in memory settings. Fort Santiago is the shared hub and ending scene, not a third memory destination.

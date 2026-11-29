@@ -41,6 +41,7 @@ The isolated shader/transition regression is `node tests/memory-look.mjs`; close
 
 The team’s GDD v0.2 describes the broader Unity design. This browser edition counts Fort Santiago as one of its three scenes and uses two memories in either order. The player lifts covers, examines the evidence underneath, and uses it in a separate physical action. The closing words are written, folded and handed on in the cell.
 
+- [Ang Huling Pahina — rhyme-based clue-to-poem design](Docs/Ang_Huling_Pahina_Rhyme_Spec.md) (selected prototype direction; not implemented)
 - [Game design document v0.2](<Docs/Salinlahi - GDD v0.2.md>)
 - [Screenplay prompt for Opus 5.5 Max](<Docs/Opus screenplay prompt.md>)
 - [Production screenplay and bilingual voice cues](<Docs/Salinlahi_Production_Screenplay.md>)
