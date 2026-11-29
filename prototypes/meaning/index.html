@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211b18">
+  <meta name="description" content="Visit two memories from José Rizal’s life, then finish the page at Fort Santiago.">
+  <title>Ang Huling Pahina · Salinlahi</title>
+  <link rel="stylesheet" href="prototype.css">
+  <script src="evidence.js" defer></script>
+  <script src="play.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#scene">Skip to scene</a>
+  <header class="masthead">
+    <a class="wordmark" href="#fort" data-view="fort" aria-label="Salinlahi, return to the Fort desk"><span aria-hidden="true">✦</span> Salinlahi</a>
+    <nav aria-label="Explore">
+      <button data-view="fort">Fort desk</button>
+      <button data-view="poem">Notebook &amp; poem</button>
+      <button data-view="record">Record</button>
+    </nav>
+    <button class="sound" data-action="mute" aria-pressed="false"><span aria-hidden="true">♫</span> <span id="sound-label">Sound on</span></button>
+  </header>
+  <main id="scene" tabindex="-1" aria-labelledby="scene-title"></main>
+  <footer>
+    <p>José Rizal · An interactive historical reconstruction</p>
+    <button data-action="reset">Restart afternoon</button>
+  </footer>
+  <p id="announcement" class="sr-only" role="status"></p>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Begin the afternoon again?</h2>
+    <p>This clears the memories and poem you’ve completed.</p>
+    <form method="dialog"><button value="cancel" autofocus>Keep playing</button><button class="primary" value="reset">Restart</button></form>
+  </dialog>
+  <audio id="reflection" preload="none"></audio>
+</body>
+</html>
